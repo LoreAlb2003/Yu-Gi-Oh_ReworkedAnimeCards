@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 
-set "TARGET=%~dp0languages"
+set "TARGET=%~dp0"
 set "LINK=%~dp0..\anime_reworked_languages"
 
 if not exist "%TARGET%" (
