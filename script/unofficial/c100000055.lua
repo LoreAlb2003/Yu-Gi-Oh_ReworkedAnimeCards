@@ -54,15 +54,17 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	--end
 	if spg and #spg>0 then
 		local order={68140974,100000051,100000052,100000053,100000054}
-		local ordered_spg=Group.CreateGroup()
+		local summoned=false
 		for _,code in ipairs(order) do
 			local tc=spg:Filter(Card.IsCode,nil,code):GetFirst()
-			if tc then
-				ordered_spg:AddCard(tc)
+			if tc and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 then
+				if Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then
+					summoned=true
+				end
 			end
 		end
-		if #ordered_spg>0 then
-			Duel.SpecialSummon(ordered_spg,0,tp,tp,false,false,POS_FACEUP)
+		if summoned then
+			Duel.SpecialSummonComplete()
 		end
 	end
 end
