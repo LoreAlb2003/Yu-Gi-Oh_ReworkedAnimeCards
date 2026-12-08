@@ -48,21 +48,14 @@ function s.nslimit(e,c,tp)
 	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
 function s.splimit(e,sc,sump,sumtype,sumpos,targetp,se)
-	-- Se la carta da evocare non è un "Meklord" "Attacco", non bloccare
 	if not s.uqfilter(sc) then return false end
 	local tp=e:GetHandlerPlayer()
-	-- Se non controlli già nessun pezzo "Attacco" scoperto, nessuna restrizione
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
 		return false
 	end
-	-- Eccezione: consenti SOLO se l'evocazione arriva dalla procedura intrinseca (EFFECT_SPSUMMON_PROC)
-	-- della stessa carta di livello superiore (Wisel Attack 3 o Wisel Attack 5)
-	if se and se:GetCode()==EFFECT_SPSUMMON_PROC and se:GetHandler()==sc then
-		local code=sc:GetCode()
-		if code==991600407 or code==900000309 then
-			return false
-		end
+	local code=sc:GetCode()
+	if (code==991600407 or code==900000309) and (not se or (se:GetCode()==EFFECT_SPSUMMON_PROC and se:GetHandler()==sc)) then
+		return false
 	end
-	-- Blocca qualsiasi altra Evocazione Speciale (es. Mostro Resuscitato, Richiamo del Posseduto, ecc.)
 	return true
 end
