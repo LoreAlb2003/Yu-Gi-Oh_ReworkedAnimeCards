@@ -39,15 +39,14 @@ function s.initial_effect(c)
 	e_ns:SetTargetRange(1,0)
 	e_ns:SetTarget(s.nslimit)
 	c:RegisterEffect(e_ns)
-	--Blocca Evocazione Speciale di altri "Attacco", eccetto sostituzione tramite Tributo del pezzo superiore
-	local e_sp=Effect.CreateEffect(c)
-	e_sp:SetType(EFFECT_TYPE_FIELD)
-	e_sp:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e_sp:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-	e_sp:SetRange(LOCATION_MZONE)
-	e_sp:SetTargetRange(1,0)
-	e_sp:SetTarget(s.splimit)
-	c:RegisterEffect(e_sp)
+	--Se controlli più di 1 mostro "Meklord" "Attacco", distruggi quelli in eccesso
+	local e_ex=Effect.CreateEffect(c)
+	e_ex:SetType(EFFECT_TYPE_SINGLE)
+	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e_ex:SetRange(LOCATION_MZONE)
+	e_ex:SetCode(EFFECT_SELF_DESTROY)
+	e_ex:SetCondition(s.excon)
+	c:RegisterEffect(e_ex)
 	--pierce
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,1))
@@ -103,17 +102,10 @@ end
 function s.nslimit(e,c,tp)
 	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
-function s.splimit(e,sc,sump,sumtype,sumpos,targetp,se)
-	if not s.uqfilter(sc) then return false end
+function s.excon(e)
 	local tp=e:GetHandlerPlayer()
-	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
-		return false
-	end
-	local code=sc:GetCode()
-	if (code==991600407 or code==900000309) and (not se or (se:GetCode()==EFFECT_SPSUMMON_PROC and se:GetHandler()==sc)) then
-		return false
-	end
-	return true
+	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
+	return #g>1 and g:GetFirst()~=e:GetHandler()
 end
 function s.piercecon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
