@@ -23,6 +23,8 @@ function s.initial_effect(c)
 	e2:SetCode(EFFECT_SELF_DESTROY)
 	e2:SetCondition(s.sdcon)
 	c:RegisterEffect(e2)
+	--Puoi controllare solo 1 mostro "Meklord" "Attacco"
+	c:SetUniqueOnField(1,0,s.uqfilter,LOCATION_MZONE)
 	--pierce
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,1))
@@ -71,6 +73,9 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
 end
 function s.sdcon(e)
 	return not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),0,LOCATION_MZONE,LOCATION_MZONE,1,nil)
+end
+function s.uqfilter(c)
+	return c:IsSetCard(0x13) and c:IsSetCard(0x507)
 end
 function s.piercecon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
