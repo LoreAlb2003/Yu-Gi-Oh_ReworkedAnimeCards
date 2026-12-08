@@ -27,6 +27,15 @@ function s.initial_effect(c)
 	e_ns:SetTargetRange(1,0)
 	e_ns:SetTarget(s.nslimit)
 	c:RegisterEffect(e_ns)
+	--Blocca Evocazione Speciale di altri "Attacco", eccetto sostituzione tramite Tributo del pezzo superiore
+	local e_sp=Effect.CreateEffect(c)
+	e_sp:SetType(EFFECT_TYPE_FIELD)
+	e_sp:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_sp:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e_sp:SetRange(LOCATION_MZONE)
+	e_sp:SetTargetRange(1,0)
+	e_sp:SetTarget(s.splimit)
+	c:RegisterEffect(e_sp)
 end
 s.listed_series={0x562}
 function s.sdcon(e)
@@ -39,16 +48,21 @@ function s.nslimit(e,c,tp)
 	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
 function s.splimit(e,sc,sump,sumtype,sumpos,targetp,se)
+	-- Se la carta da evocare non è un "Meklord" "Attacco", non bloccare
 	if not s.uqfilter(sc) then return false end
 	local tp=e:GetHandlerPlayer()
+	-- Se non controlli già nessun pezzo "Attacco" scoperto, nessuna restrizione
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
 		return false
 	end
-	-- Lascia passare l'Evocazione Speciale di Wisel Attack 3 e Wisel Attack 5:
-	-- sarà la loro procedura (s.spcon/s.sptg) a richiedere il Tributo del pezzo precedente
-	local code=sc:GetCode()
-	if code==991600407 or code==900000309 then
-		return false
+	-- Eccezione: consenti SOLO se l'evocazione arriva dalla procedura intrinseca (EFFECT_SPSUMMON_PROC)
+	-- della stessa carta di livello superiore (Wisel Attack 3 o Wisel Attack 5)
+	if se and se:GetCode()==EFFECT_SPSUMMON_PROC and se:GetHandler()==sc then
+		local code=sc:GetCode()
+		if code==991600407 or code==900000309 then
+			return false
+		end
 	end
+	-- Blocca qualsiasi altra Evocazione Speciale (es. Mostro Resuscitato, Richiamo del Posseduto, ecc.)
 	return true
 end
