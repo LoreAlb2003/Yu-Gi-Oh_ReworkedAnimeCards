@@ -10,23 +10,6 @@ function s.initial_effect(c)
 	e0:SetCode(EFFECT_ADD_SETCODE)
 	e0:SetValue(0x13)
 	c:RegisterEffect(e0)
-	--Blocca l'Evocazione Speciale di altri "Attacco" se ne controlli già 1 (eccetto questo tramite il suo sp)
-	local e_lim=Effect.CreateEffect(c)
-	e_lim:SetType(EFFECT_TYPE_FIELD)
-	e_lim:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e_lim:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-	e_lim:SetRange(LOCATION_MZONE)
-	e_lim:SetTargetRange(1,0)
-	e_lim:SetTarget(s.splimit)
-	c:RegisterEffect(e_lim)
-	--Se per qualsiasi motivo controlli più di 1 "Meklord" "Attacco", autodistruggi quelli in eccesso
-	local e_ex=Effect.CreateEffect(c)
-	e_ex:SetType(EFFECT_TYPE_SINGLE)
-	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e_ex:SetRange(LOCATION_MZONE)
-	e_ex:SetCode(EFFECT_SELF_DESTROY)
-	e_ex:SetCondition(s.excon)
-	c:RegisterEffect(e_ex)
 	--special summon
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
@@ -46,6 +29,8 @@ function s.initial_effect(c)
 	e2:SetCode(EFFECT_SELF_DESTROY)
 	e2:SetCondition(s.sdcon)
 	c:RegisterEffect(e2)
+	--Puoi controllare solo 1 mostro "Meklord" "Attacco"
+	c:SetUniqueOnField(1,0,s.uqfilter,LOCATION_MZONE)
 	--pierce
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,1))
@@ -60,19 +45,20 @@ function s.initial_effect(c)
 end
 s.listed_series={0x562}
 s.listed_names={100000052}
-function s.splimit(e,sc,tp,sumtype,sumpos,targetp)
-	if not s.uqfilter(sc) then return false end
-	if sc==e:GetHandler() and sumtype&SUMMON_TYPE_SPECIAL==SUMMON_TYPE_SPECIAL then return false end
-	return Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
-end
-function s.excon(e)
-	local tp=e:GetHandlerPlayer()
-	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
-	return #g>1 and g:GetFirst()~=e:GetHandler()
-end
 function s.spcon(e,c)
 	if c==nil then return true end
-	return Duel.CheckReleaseGroup(c:GetControler(),Card.IsCode,1,false,1,true,c,c:GetControler(),nil,false,nil,100000052)
+	local tp=c:GetControler()
+	-- Deve esistere almeno un mostro tributabile valido (qui con il codice alias)
+	if not Duel.CheckReleaseGroup(tp,Card.IsCode,1,false,1,true,c,tp,nil,false,nil,100000052) then
+		return false
+	end
+	-- Se controlli già un pezzo "Attack" (s.uqfilter), almeno un tributo valido deve essere un pezzo "Attack"
+	if Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
+		return Duel.CheckReleaseGroup(tp,function(tc,e,tp)
+			return Card.IsCode(tc,100000052) and s.uqfilter(tc)
+		end,1,false,1,true,c,tp,nil,false,nil)
+	end
+	return true
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,c)
 	local g=Duel.SelectReleaseGroup(tp,Card.IsCode,1,1,false,true,true,c,nil,nil,false,nil,100000052)
