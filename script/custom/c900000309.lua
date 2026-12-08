@@ -30,8 +30,24 @@ function s.initial_effect(c)
 	e2:SetCode(EFFECT_SELF_DESTROY)
 	e2:SetCondition(s.sdcon)
 	c:RegisterEffect(e2)
-	--Puoi controllare solo 1 mostro "Meklord" "Attacco"
-	c:SetUniqueOnField(1,0,s.uqfilter,LOCATION_MZONE)
+	--Blocca Evocazione Normale di altri "Attacco" se ne controlli già 1
+	local e_ns=Effect.CreateEffect(c)
+	e_ns:SetType(EFFECT_TYPE_FIELD)
+	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_ns:SetCode(EFFECT_CANNOT_SUMMON)
+	e_ns:SetRange(LOCATION_MZONE)
+	e_ns:SetTargetRange(1,0)
+	e_ns:SetTarget(s.nslimit)
+	c:RegisterEffect(e_ns)
+	--Blocca Evocazione Speciale di altri "Attacco", eccetto sostituzione tramite Tributo del pezzo superiore
+	local e_sp=Effect.CreateEffect(c)
+	e_sp:SetType(EFFECT_TYPE_FIELD)
+	e_sp:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_sp:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e_sp:SetRange(LOCATION_MZONE)
+	e_sp:SetTargetRange(1,0)
+	e_sp:SetTarget(s.splimit)
+	c:RegisterEffect(e_sp)
 	--pierce
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,1))
@@ -61,18 +77,7 @@ s.listed_series={0x562}
 s.listed_names={100000048}
 function s.spcon(e,c)
 	if c==nil then return true end
-	local tp=c:GetControler()
-	-- Deve esistere almeno un mostro tributabile valido (qui con il codice alias)
-	if not Duel.CheckReleaseGroup(tp,Card.IsCode,1,false,1,true,c,tp,nil,false,nil,100000048) then
-		return false
-	end
-	-- Se controlli già un pezzo "Attack" (s.uqfilter), almeno un tributo valido deve essere un pezzo "Attack"
-	if Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
-		return Duel.CheckReleaseGroup(tp,function(tc,e,tp)
-			return Card.IsCode(tc,100000048) and s.uqfilter(tc)
-		end,1,false,1,true,c,tp,nil,false,nil)
-	end
-	return true
+	return Duel.CheckReleaseGroup(c:GetControler(),Card.IsCode,1,false,1,true,c,c:GetControler(),nil,false,nil,100000048)
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,c)
 	local g=Duel.SelectReleaseGroup(tp,Card.IsCode,1,1,false,true,true,c,nil,nil,false,nil,100000048)
@@ -94,6 +99,25 @@ function s.sdcon(e)
 end
 function s.uqfilter(c)
 	return c:IsSetCard(0x13) and c:IsSetCard(0x507)
+end
+function s.nslimit(e,c,tp)
+	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
+end
+function s.splimit(e,sc,tp,sumtype,sumpos,targetp)
+	if not s.uqfilter(sc) then return false end
+	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
+		return false
+	end
+	if sc:GetCode()==991600407 then -- Wisel Attack 3
+		return not Duel.CheckReleaseGroup(tp,function(tc)
+			return Card.IsCode(tc,100000052) and s.uqfilter(tc)
+		end,1,false,1,true,sc,tp,nil,false,nil)
+	elseif sc:GetCode()==900000309 then -- Wisel Attack 5
+		return not Duel.CheckReleaseGroup(tp,function(tc)
+			return Card.IsCode(tc,100000048) and s.uqfilter(tc)
+		end,1,false,1,true,sc,tp,nil,false,nil)
+	end
+	return true
 end
 function s.piercecon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()

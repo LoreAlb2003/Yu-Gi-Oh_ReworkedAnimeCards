@@ -18,8 +18,6 @@ function s.initial_effect(c)
 	e1:SetCode(EFFECT_SELF_DESTROY)
 	e1:SetCondition(s.sdcon)
 	c:RegisterEffect(e1)
-	--Puoi controllare solo 1 mostro "Meklord" "Attacco"
-	c:SetUniqueOnField(1,0,s.uqfilter,LOCATION_MZONE)
 end
 s.listed_series={0x562}
 function s.sdcon(e)
