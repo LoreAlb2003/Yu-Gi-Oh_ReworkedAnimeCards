@@ -47,19 +47,25 @@ end
 function s.nslimit(e,c,tp)
 	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
-function s.splimit(e,sc,tp,sumtype,sumpos,targetp)
+function s.splimit(e,sc,sump,sumtype,sumpos,targetp,se)
 	if not s.uqfilter(sc) then return false end
+	local tp=e:GetHandlerPlayer()
+	-- Se non controlli già nessun pezzo "Attack" scoperto, non bloccare
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
 		return false
 	end
-	if sc:GetCode()==991600407 then -- Wisel Attack 3
-		return not Duel.CheckReleaseGroup(tp,function(tc)
-			return Card.IsCode(tc,100000052) and s.uqfilter(tc)
-		end,1,false,1,true,sc,tp,nil,false,nil)
-	elseif sc:GetCode()==900000309 then -- Wisel Attack 5
-		return not Duel.CheckReleaseGroup(tp,function(tc)
-			return Card.IsCode(tc,100000048) and s.uqfilter(tc)
-		end,1,false,1,true,sc,tp,nil,false,nil)
+	-- Wisel Attack 3 (991600407): consenti se c'è un tributo valido (100000052) che soddisfa s.uqfilter
+	if sc:GetCode()==991600407 then
+		return not Duel.IsExistingMatchingCard(function(tc)
+			return tc:IsFaceup() and tc:IsControler(tp) and tc:IsLocation(LOCATION_MZONE)
+				and tc:IsReleasable() and Card.IsCode(tc,100000052) and s.uqfilter(tc)
+		end,tp,LOCATION_MZONE,0,1,nil)
+	-- Wisel Attack 5 (900000309): consenti se c'è un tributo valido (100000048) che soddisfa s.uqfilter
+	elseif sc:GetCode()==900000309 then
+		return not Duel.IsExistingMatchingCard(function(tc)
+			return tc:IsFaceup() and tc:IsControler(tp) and tc:IsLocation(LOCATION_MZONE)
+				and tc:IsReleasable() and Card.IsCode(tc,100000048) and s.uqfilter(tc)
+		end,tp,LOCATION_MZONE,0,1,nil)
 	end
 	return true
 end
