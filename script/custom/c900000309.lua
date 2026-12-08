@@ -106,22 +106,14 @@ end
 function s.splimit(e,sc,sump,sumtype,sumpos,targetp,se)
 	if not s.uqfilter(sc) then return false end
 	local tp=e:GetHandlerPlayer()
-	-- Se non controlli già nessun pezzo "Attack" scoperto, non bloccare
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil) then
 		return false
 	end
-	-- Wisel Attack 3 (991600407): consenti se c'è un tributo valido (100000052) che soddisfa s.uqfilter
-	if sc:GetCode()==991600407 then
-		return not Duel.IsExistingMatchingCard(function(tc)
-			return tc:IsFaceup() and tc:IsControler(tp) and tc:IsLocation(LOCATION_MZONE)
-				and tc:IsReleasable() and Card.IsCode(tc,100000052) and s.uqfilter(tc)
-		end,tp,LOCATION_MZONE,0,1,nil)
-	-- Wisel Attack 5 (900000309): consenti se c'è un tributo valido (100000048) che soddisfa s.uqfilter
-	elseif sc:GetCode()==900000309 then
-		return not Duel.IsExistingMatchingCard(function(tc)
-			return tc:IsFaceup() and tc:IsControler(tp) and tc:IsLocation(LOCATION_MZONE)
-				and tc:IsReleasable() and Card.IsCode(tc,100000048) and s.uqfilter(tc)
-		end,tp,LOCATION_MZONE,0,1,nil)
+	-- Lascia passare l'Evocazione Speciale di Wisel Attack 3 e Wisel Attack 5:
+	-- sarà la loro procedura (s.spcon/s.sptg) a richiedere il Tributo del pezzo precedente
+	local code=sc:GetCode()
+	if code==991600407 or code==900000309 then
+		return false
 	end
 	return true
 end
