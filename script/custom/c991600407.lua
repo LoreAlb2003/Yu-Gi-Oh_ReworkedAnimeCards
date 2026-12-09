@@ -111,9 +111,18 @@ function s.nslimit(e,c,tp)
 	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
 function s.excon(e)
-	local tp=e:GetHandlerPlayer()
+	local c=e:GetHandler()
+	if not c:IsFaceup() or not s.uqfilter(c) then return false end
+	local tp=c:GetControler()
 	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
-	return #g>1 and g:GetFirst()~=e:GetHandler()
+	if #g<=1 then return false end
+	local my_fid=c:GetFieldID()
+	for tc in aux.Next(g) do
+		if tc~=c and tc:GetFieldID()<my_fid then
+			return true
+		end
+	end
+	return false
 end
 function s.piercecon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
