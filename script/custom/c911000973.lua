@@ -1,4 +1,5 @@
 --Infinity Guard Formation
+Duel.LoadScript("c420.lua")
 local s,id=GetID()
 function s.initial_effect(c)
 	--Negate
@@ -12,6 +13,38 @@ function s.initial_effect(c)
 	e1:SetOperation(s.operation)
 	c:RegisterEffect(e1)
 end
+-- Helper per verificare la presenza di tutti i 5 tipi di pezzo "Meklord" scoperti
+-- Sostituisci/adatta i predicati di ciascuna slot in base ai tuoi setcode / ID nel .cdb
+local mek_part_checks={
+	function(c) return c:IsInfinity() end, -- "∞"
+	function(c) return c:IsSetCard(0x557) end, -- "Parte Superiore"
+	function(c) return c:IsSetCard(0x507) end, -- "Attacco"
+	function(c) return c:IsSetCard(0x525) end, -- "Difesa"
+	function(c) return c:IsSetCard(0x50D) end, -- "Trasportatore"
+}
+function s.has_five_parts(tp)
+	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,0,nil)
+	if #g<5 then return false end
+	-- Filtra solo mostri Meklord (0x13)
+	local mg=g:Filter(Card.IsSetCard,nil,0x13)
+	if #mg<5 then return false end
+	-- Verifica che per ciascuna delle 5 parti esista almeno un mostro distinto che la soddisfa
+	-- (ricerca con backtracking così una carta non copre due ruoli contemporaneamente)
+	local used={}
+	local function backtrack(idx)
+		if idx>#mek_part_checks then return true end
+		local check=mek_part_checks[idx]
+		for tc in aux.Next(mg) do
+			if not used[tc] and check(tc) then
+				used[tc]=true
+				if backtrack(idx+1) then return true end
+				used[tc]=false
+			end
+		end
+		return false
+	end
+	return backtrack(1)
+end
 function s.cfilter(c,tp)
 	return c:IsOnField() and c:IsControler(tp)
 end
@@ -22,6 +55,7 @@ end
 --end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	if not Duel.IsChainNegatable(ev) then return false end
+	if not s.has_five_parts(tp) then return false end
 	local ex,tg,tc=Duel.GetOperationInfo(ev,CATEGORY_DESTROY)
 	if not ex then return false end
 	if tg and #tg>0 then
