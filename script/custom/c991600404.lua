@@ -18,8 +18,23 @@ function s.initial_effect(c)
 	e1:SetCode(EFFECT_SELF_DESTROY)
 	e1:SetCondition(s.sdcon)
 	c:RegisterEffect(e1)
-	--Puoi controllare solo 1 mostro "Meklord" "Difesa"
-	c:SetUniqueOnField(1,0,s.uqfilter,LOCATION_MZONE)
+	--Blocca Evocazione Normale di altri "Difesa" se ne controlli già 1
+	local e_ns=Effect.CreateEffect(c)
+	e_ns:SetType(EFFECT_TYPE_FIELD)
+	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_ns:SetCode(EFFECT_CANNOT_SUMMON)
+	e_ns:SetRange(LOCATION_MZONE)
+	e_ns:SetTargetRange(1,0)
+	e_ns:SetTarget(s.nslimit)
+	c:RegisterEffect(e_ns)
+	--Se controlli più di 1 mostro "Meklord" "Difesa", distruggi quelli in eccesso
+	local e_ex=Effect.CreateEffect(c)
+	e_ex:SetType(EFFECT_TYPE_SINGLE)
+	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e_ex:SetRange(LOCATION_MZONE)
+	e_ex:SetCode(EFFECT_SELF_DESTROY)
+	e_ex:SetCondition(s.excon)
+	c:RegisterEffect(e_ex)
 	--change battle target
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,0))
@@ -36,6 +51,14 @@ function s.sdcon(e)
 end
 function s.uqfilter(c)
 	return c:IsSetCard(0x13) and c:IsSetCard(0x525)
+end
+function s.nslimit(e,c,tp)
+	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
+end
+function s.excon(e)
+	local tp=e:GetHandlerPlayer()
+	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
+	return #g>1 and g:GetFirst()~=e:GetHandler()
 end
 function s.cbcon(e,tp,eg,ep,ev,re,r,rp)
 	local bt=eg:GetFirst()

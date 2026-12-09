@@ -21,6 +21,16 @@ function s.initial_effect(c)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
+	--Se controlli già un "Attacco", non può essere Evocata Specialmente se non tramite il proprio effetto (e1)
+	local e_sp_no_own=Effect.CreateEffect(c)
+	e_sp_no_own:SetType(EFFECT_TYPE_FIELD)
+	e_sp_no_own:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_sp_no_own:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e_sp_no_own:SetRange(LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED+LOCATION_DECK)
+	e_sp_no_own:SetTargetRange(1,0)
+	e_sp_no_own:SetCondition(s.has_attack_con)
+	e_sp_no_own:SetTarget(s.self_sp_limit)
+	c:RegisterEffect(e_sp_no_own)
 	--selfdes
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
@@ -29,8 +39,23 @@ function s.initial_effect(c)
 	e2:SetCode(EFFECT_SELF_DESTROY)
 	e2:SetCondition(s.sdcon)
 	c:RegisterEffect(e2)
-	--Puoi controllare solo 1 mostro "Meklord" "Difesa"
-	c:SetUniqueOnField(1,0,s.uqfilter,LOCATION_MZONE)
+	--Blocca Evocazione Normale di altri "Attacco" se ne controlli già 1
+	local e_ns=Effect.CreateEffect(c)
+	e_ns:SetType(EFFECT_TYPE_FIELD)
+	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_ns:SetCode(EFFECT_CANNOT_SUMMON)
+	e_ns:SetRange(LOCATION_MZONE)
+	e_ns:SetTargetRange(1,0)
+	e_ns:SetTarget(s.nslimit)
+	c:RegisterEffect(e_ns)
+	--Se controlli più di 1 mostro "Meklord" "Attacco", distruggi quelli in eccesso
+	local e_ex=Effect.CreateEffect(c)
+	e_ex:SetType(EFFECT_TYPE_SINGLE)
+	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e_ex:SetRange(LOCATION_MZONE)
+	e_ex:SetCode(EFFECT_SELF_DESTROY)
+	e_ex:SetCondition(s.excon)
+	c:RegisterEffect(e_ex)
 	--change battle target
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,1))
@@ -71,11 +96,31 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
 	Duel.Release(g,REASON_COST)
 	g:DeleteGroup()
 end
+function s.uqfilter(c)
+	return c:IsSetCard(0x13) and c:IsSetCard(0x525)
+end
+function s.has_attack_con(e)
+	local tp=e:GetHandlerPlayer()
+	return Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
+end
+function s.self_sp_limit(e,sc,sump,sumtype,sumpos,targetp,se)
+	if sc~=e:GetHandler() then return false end
+	-- Consenti solo se proviene dalla procedura intrinseca (EFFECT_SPSUMMON_PROC) di questa carta
+	if se and se:GetCode()==EFFECT_SPSUMMON_PROC and se:GetHandler()==sc then
+		return false
+	end
+	return true
+end
 function s.sdcon(e)
 	return not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),0,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
-function s.uqfilter(c)
-	return c:IsSetCard(0x13) and c:IsSetCard(0x525)
+function s.nslimit(e,c,tp)
+	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
+end
+function s.excon(e)
+	local tp=e:GetHandlerPlayer()
+	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
+	return #g>1 and g:GetFirst()~=e:GetHandler()
 end
 function s.cbcon(e,tp,eg,ep,ev,re,r,rp)
 	local bt=eg:GetFirst()
