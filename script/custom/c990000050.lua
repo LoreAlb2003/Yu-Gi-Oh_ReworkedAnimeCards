@@ -45,6 +45,9 @@ function s.initial_effect(c)
 	aux.AddEREquipLimit(c,nil,s.eqval,s.equipop,e5)
 end
 s.listed_series={0x3013}
+function s.eqval(ec,c,tp)
+	return ec:IsControler(1-tp) and ec:IsType(TYPE_SYNCHRO)
+end
 function s.filter(c)
 	return c:IsFaceup() and (c:IsWisel() or c:IsGranel() or c:IsSkiel())
 end
