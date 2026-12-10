@@ -21,14 +21,14 @@ function s.initial_effect(c)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
-	--Se controlli già un "Attacco", non può essere Evocata Specialmente se non tramite il proprio effetto (e1)
+	--Se controlli già un "Parte Superiore", non può essere Evocata Specialmente se non tramite il proprio effetto (e1)
 	local e_sp_no_own=Effect.CreateEffect(c)
 	e_sp_no_own:SetType(EFFECT_TYPE_FIELD)
 	e_sp_no_own:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	e_sp_no_own:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
 	e_sp_no_own:SetRange(LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED+LOCATION_DECK)
 	e_sp_no_own:SetTargetRange(1,0)
-	e_sp_no_own:SetCondition(s.has_attack_con)
+	e_sp_no_own:SetCondition(s.has_top_con)
 	e_sp_no_own:SetTarget(s.self_sp_limit)
 	c:RegisterEffect(e_sp_no_own)
 	--selfdes
@@ -39,7 +39,7 @@ function s.initial_effect(c)
 	e2:SetCode(EFFECT_SELF_DESTROY)
 	e2:SetCondition(s.sdcon)
 	c:RegisterEffect(e2)
-	--Blocca Evocazione Normale di altri "Attacco" se ne controlli già 1
+	--Blocca Evocazione Normale di altri "Parte Superiore" se ne controlli già 1
 	local e_ns=Effect.CreateEffect(c)
 	e_ns:SetType(EFFECT_TYPE_FIELD)
 	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -48,7 +48,7 @@ function s.initial_effect(c)
 	e_ns:SetTargetRange(1,0)
 	e_ns:SetTarget(s.nslimit)
 	c:RegisterEffect(e_ns)
-	--Se controlli più di 1 mostro "Meklord" "Attacco", distruggi quelli in eccesso
+	--Se controlli più di 1 mostro "Meklord" "Parte Superiore", distruggi quelli in eccesso
 	local e_ex=Effect.CreateEffect(c)
 	e_ex:SetType(EFFECT_TYPE_SINGLE)
 	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -94,7 +94,7 @@ end
 function s.uqfilter(c)
 	return c:IsSetCard(0x13) and c:IsSetCard(0x557)
 end
-function s.has_attack_con(e)
+function s.has_top_con(e)
 	local tp=e:GetHandlerPlayer()
 	return Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
