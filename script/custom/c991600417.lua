@@ -143,11 +143,17 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.NegateAttack()
 end
 function s.damcon(e,tp,eg,ep,ev,re,r,rp)
-	local tc=eg:GetFirst()
+local tc=eg:GetFirst()
+	if not tc then return false end
 	local bc=tc:GetBattleTarget()
-	return tc:IsRelateToBattle() and tc:IsControler(tp) and tc:IsInfinity()
+	if not bc then return false end
+	if tc:IsControler(tp) and tc:IsInfinity()
 		and bc:IsLocation(LOCATION_GRAVE) and bc:IsReason(REASON_BATTLE)
-		and bc:IsMonster() and bc:IsPreviousControler(1-tp)
+		and bc:IsMonster() and bc:IsPreviousControler(1-tp) and bc:GetLevel()>0 then
+		e:SetLabelObject(bc)
+		return true
+	end
+	return false
 end
 function s.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local bc=e:GetLabelObject()
