@@ -67,7 +67,6 @@ function s.initial_effect(c)
 	e3:SetCondition(s.eqcon)
 	e3:SetOperation(s.eqop)
 	c:RegisterEffect(e3)
-	aux.AddEREquipLimit(c,nil,s.eqval,s.equipop,e3)
 end
 s.listed_series={0x562}
 s.listed_names={999000000}
@@ -142,12 +141,20 @@ end
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SELF)
-	local g1=Duel.SelectMatchingCard(tp,aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,1,nil)
-	local eqc=g1:GetFirst()
-	if not eqc then return end
+	local eqc=Duel.SelectMatchingCard(tp,aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,1,nil):GetFirst()
+	if not eqc or eqc:IsFacedown() or not eqc:IsLocation(LOCATION_MZONE) then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
-	local g2=Duel.SelectMatchingCard(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil)
-	local eqtg=g2:GetFirst()
+	local eqtg=Duel.SelectMatchingCard(tp,function(c) return s.eqfilter(c) and c:IsEquipableTo(eqc) end,tp,0,LOCATION_MZONE,1,1,nil):GetFirst()
 	if not eqtg then return end
-	s.equipop(eqc,e,tp,eqtg)
+	if Duel.Equip(tp,eqtg,eqc) then
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetCode(EFFECT_EQUIP_LIMIT)
+		e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e1:SetValue(function(eff,target) return target==eqc end)
+		e1:SetReset(RESET_EVENT|RESETS_STANDARD)
+		eqtg:RegisterEffect(e1)
+	else
+		Duel.SendtoGrave(eqtg,REASON_EFFECT)
+	end
 end
