@@ -144,7 +144,7 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local eqc=Duel.SelectMatchingCard(tp,aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,1,nil):GetFirst()
 	if not eqc or eqc:IsFacedown() or not eqc:IsLocation(LOCATION_MZONE) then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
-	local eqtg=Duel.SelectMatchingCard(tp,function(c) return s.eqfilter(c) and c:IsEquipableTo(eqc) end,tp,0,LOCATION_MZONE,1,1,nil):GetFirst()
+	local eqtg=Duel.SelectMatchingCard(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil):GetFirst()
 	if not eqtg then return end
 	if Duel.Equip(tp,eqtg,eqc) then
 		local e1=Effect.CreateEffect(e:GetHandler())
