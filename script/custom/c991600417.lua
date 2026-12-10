@@ -150,8 +150,8 @@ function s.damcon(e,tp,eg,ep,ev,re,r,rp)
 		and bc:IsMonster() and bc:IsPreviousControler(1-tp)
 end
 function s.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return true end
-	local bc=e:GetHandler():GetBattleTarget()
+	local bc=e:GetLabelObject()
+	if chk==0 then return bc~=nil and bc:GetLevel()>0 end
 	local dam=bc:GetLevel()*200
 	Duel.SetTargetPlayer(1-tp)
 	Duel.SetTargetParam(dam)
