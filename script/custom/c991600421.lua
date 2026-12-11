@@ -91,6 +91,7 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	if not sc then return end
 	local eqc=sc:GetEquipTarget()
 	if not eqc or not eqc:IsFaceup() or not eqc:IsLocation(LOCATION_MZONE) then return end
+	local e_dis, e_diseff, e_notrig
 	-- 1. Equipaggia Guardia Granel all'Imperatore (libera uno slot MZONE)
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,c,eqc,true) then
 		local e_lim=Effect.CreateEffect(c)
@@ -101,37 +102,52 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
 		c:RegisterEffect(e_lim)
 		Duel.AdjustInstantly()
-		-- 2. Nega e blocca gli effetti del Synchro fino a fine Damage Step
-		local e_dis=Effect.CreateEffect(c)
-		e_dis:SetType(EFFECT_TYPE_SINGLE)
-		e_dis:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_dis:SetCode(EFFECT_DISABLE)
-		e_dis:SetReset(RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE)
-		sc:RegisterEffect(e_dis)
-		local e_notrig=Effect.CreateEffect(c)
-		e_notrig:SetType(EFFECT_TYPE_SINGLE)
-		e_notrig:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_notrig:SetCode(EFFECT_CANNOT_TRIGGER)
-		e_notrig:SetReset(RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE)
-		sc:RegisterEffect(e_notrig)
-		Duel.AdjustInstantly(sc)
-		-- 3. Evoca Specialmente il Synchro dalla SZONE alla MZONE appena liberata in Posizione d'Attacco
-		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.SpecialSummon(sc,0,tp,tp,true,false,POS_FACEUP_ATTACK)>0 then
+		-- 2. Evoca Specialmente il Synchro negandone ed impedendone gli effetti fino a fine Damage Step
+		local spsuc=false
+		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.SpecialSummonStep(sc,0,tp,tp,true,false,POS_FACEUP_ATTACK) then
+			spsuc=true
+			local rst=RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE
+
+			e_dis=Effect.CreateEffect(c)
+			e_dis:SetType(EFFECT_TYPE_SINGLE)
+			e_dis:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+			e_dis:SetCode(EFFECT_DISABLE)
+			e_dis:SetReset(rst)
+			sc:RegisterEffect(e_dis,true)
+
+			e_diseff=Effect.CreateEffect(c)
+			e_diseff:SetType(EFFECT_TYPE_SINGLE)
+			e_diseff:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+			e_diseff:SetCode(EFFECT_DISABLE_EFFECT)
+			e_diseff:SetReset(rst)
+			sc:RegisterEffect(e_diseff,true)
+
+			e_notrig=Effect.CreateEffect(c)
+			e_notrig:SetType(EFFECT_TYPE_SINGLE)
+			e_notrig:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+			e_notrig:SetCode(EFFECT_CANNOT_TRIGGER)
+			e_notrig:SetReset(rst)
+			sc:RegisterEffect(e_notrig,true)
+		end
+		Duel.SpecialSummonComplete()
+		if spsuc then
 			Duel.AdjustInstantly(sc)
 			if sc:IsLocation(LOCATION_MZONE) and sc:IsControler(tp) and a:CanAttack() and not a:IsImmuneToEffect(e) then
 				Duel.ChangeAttackTarget(sc)
 			end
 		else
-			e_notrig:Reset()
+			if e_dis then pcall(function() e_dis:Reset() end) end
+			if e_diseff then pcall(function() e_diseff:Reset() end) end
+			if e_notrig then pcall(function() e_notrig:Reset() end) end
 		end
 	end
-	-- 4. Ripristino a fine Damage Step: Guardia torna sempre nella sua posizione iniziale
+	-- 3. Ripristino a fine Damage Step: Guardia torna sempre nella sua posizione iniziale
 	local e_ret=Effect.CreateEffect(c)
 	e_ret:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e_ret:SetCode(EVENT_DAMAGE_STEP_END)
 	e_ret:SetCountLimit(1)
 	e_ret:SetReset(RESET_PHASE|PHASE_DAMAGE)
-	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig,dis=e_dis})
+	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig,dis=e_dis,diseff=e_diseff})
 	e_ret:SetCondition(function(eff)
 		return eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
@@ -143,12 +159,10 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		local pos=data.pos
 		local notrig=data.notrig
 		local dis=data.dis
-		if notrig then
-			pcall(function() notrig:Reset() end)
-		end
-		if dis then
-			pcall(function() dis:Reset() end)
-		end
+		local diseff=data.diseff
+		if notrig then pcall(function() notrig:Reset() end) end
+		if dis then pcall(function() dis:Reset() end) end
+		if diseff then pcall(function() diseff:Reset() end) end
 		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(tp) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
 			if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,syn,eq_target,true) then
 				local slim=Effect.CreateEffect(guard)
