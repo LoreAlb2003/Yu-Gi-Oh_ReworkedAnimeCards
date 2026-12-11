@@ -31,7 +31,6 @@ function s.initial_effect(c)
 	e4:SetTarget(s.antarget)
 	c:RegisterEffect(e4)
 	--Once per turn: You can target 1 Synchro Monster your opponent controls; equip that target to this card.
-	--Gains ATK equal to the combined ATK of the monsters equipped to it by this effect.
 	local e5=Effect.CreateEffect(c)
 	e5:SetDescription(aux.Stringid(id,0))
 	e5:SetCategory(CATEGORY_EQUIP)
@@ -43,6 +42,14 @@ function s.initial_effect(c)
 	e5:SetOperation(s.eqop)
 	c:RegisterEffect(e5)
 	aux.AddEREquipLimit(c,nil,s.eqval,s.equipop,e5)
+	--Gains ATK equal to the combined ATK of Synchro Monsters equipped to it.
+	local e6=Effect.CreateEffect(c)
+	e6:SetType(EFFECT_TYPE_SINGLE)
+	e6:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e6:SetRange(LOCATION_MZONE)
+	e6:SetCode(EFFECT_UPDATE_ATTACK)
+	e6:SetValue(s.eqatkval)
+	c:RegisterEffect(e6)
 end
 s.listed_series={0x3013}
 function s.eqval(ec,c,tp)
@@ -93,4 +100,20 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsMonster() then
 		s.equipop(c,e,tp,tc)
 	end
+end
+function s.eqatkfilter(c)
+	return c:IsFaceup() and c:IsType(TYPE_SYNCHRO)
+end
+function s.eqatkval(e,c)
+	local eqg=c:GetEquipGroup()
+	if not eqg or #eqg==0 then return 0 end
+	local sum=0
+	for tc in aux.Next(eqg:Filter(s.eqatkfilter,nil)) do
+		local atk=tc:GetTextAttack()
+		if atk>0 then sum=sum+atk end
+	end
+	return sum
+end
+function s.equipop(c,e,tp,tc)
+	c:EquipByEffectAndLimitRegister(e,tp,tc)
 end
