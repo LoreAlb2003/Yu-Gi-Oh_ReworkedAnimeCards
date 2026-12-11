@@ -101,13 +101,20 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
 		c:RegisterEffect(e_lim)
 		Duel.AdjustInstantly()
-		-- 2. Blocca temporaneamente l'attivazione degli effetti del Synchro fino a fine Damage Step
+		-- 2. Nega e blocca gli effetti del Synchro fino a fine Damage Step
+		local e_dis=Effect.CreateEffect(c)
+		e_dis:SetType(EFFECT_TYPE_SINGLE)
+		e_dis:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_dis:SetCode(EFFECT_DISABLE)
+		e_dis:SetReset(RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE)
+		sc:RegisterEffect(e_dis)
 		local e_notrig=Effect.CreateEffect(c)
 		e_notrig:SetType(EFFECT_TYPE_SINGLE)
 		e_notrig:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e_notrig:SetCode(EFFECT_CANNOT_TRIGGER)
 		e_notrig:SetReset(RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE)
 		sc:RegisterEffect(e_notrig)
+		Duel.AdjustInstantly(sc)
 		-- 3. Evoca Specialmente il Synchro dalla SZONE alla MZONE appena liberata in Posizione d'Attacco
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.SpecialSummon(sc,0,tp,tp,true,false,POS_FACEUP_ATTACK)>0 then
 			Duel.AdjustInstantly(sc)
@@ -124,7 +131,7 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	e_ret:SetCode(EVENT_DAMAGE_STEP_END)
 	e_ret:SetCountLimit(1)
 	e_ret:SetReset(RESET_PHASE|PHASE_DAMAGE)
-	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig})
+	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig,dis=e_dis})
 	e_ret:SetCondition(function(eff)
 		return eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
@@ -135,8 +142,12 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		local eq_target=data.eqc
 		local pos=data.pos
 		local notrig=data.notrig
+		local dis=data.dis
 		if notrig then
 			pcall(function() notrig:Reset() end)
+		end
+		if dis then
+			pcall(function() dis:Reset() end)
 		end
 		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(tp) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
 			if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,syn,eq_target,true) then
