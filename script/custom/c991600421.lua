@@ -69,10 +69,33 @@ function s.excon(e)
 	end
 	return false
 end
+function s.eqsynchrofilter(c,tp)
+	local eqc=c:GetEquipTarget()
+	return c:IsFaceup() and c:IsLocation(LOCATION_SZONE) and c:IsControler(tp)
+		and c:IsType(TYPE_SYNCHRO)
+		and eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
+end
 function s.cbcon(e,tp,eg,ep,ev,re,r,rp)
 	local bt=eg:GetFirst()
-	return bt~=e:GetHandler() and bt:IsControler(tp)
+	return bt and bt:IsControler(tp) and bt:IsFaceup()
+		and Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
 end
 function s.cbop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.ChangeAttackTarget(e:GetHandler())
+	local c=e:GetHandler()
+	local a=Duel.GetAttacker()
+	if not a or not a:IsRelateToBattle() then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
+	local g=Duel.SelectMatchingCard(tp,s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,1,nil,tp)
+	local sc=g:GetFirst()
+	if not sc then return end
+	local e1=Effect.CreateEffect(c)
+	e1:SetType(EFFECT_TYPE_SINGLE)
+	e1:SetCode(EFFECT_ADD_TYPE)
+	e1:SetValue(TYPE_MONSTER)
+	e1:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_DAMAGE)
+	sc:RegisterEffect(e1)
+	Duel.AdjustInstantly(sc)
+	if sc:IsMonster() and a:CanAttack() and not a:IsImmuneToEffect(e) then
+		Duel.ChangeAttackTarget(sc)
+	end
 end
