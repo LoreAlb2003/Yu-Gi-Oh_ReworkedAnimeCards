@@ -50,6 +50,12 @@ function s.initial_effect(c)
 	e6:SetCode(EFFECT_UPDATE_ATTACK)
 	e6:SetValue(s.eqatkval)
 	c:RegisterEffect(e6)
+	local e_eqtrack=Effect.CreateEffect(c)
+	e_eqtrack:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_eqtrack:SetCode(EVENT_EQUIP)
+	e_eqtrack:SetRange(LOCATION_MZONE)
+	e_eqtrack:SetOperation(s.eqtrackop)
+	c:RegisterEffect(e_eqtrack)
 end
 s.listed_series={0x3013}
 function s.eqval(ec,c,tp)
@@ -115,4 +121,23 @@ function s.eqatkval(e,c)
 		if atk>0 then sum=sum+atk end
 	end
 	return sum
+end
+function s.eqtrackop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return end
+	local src_ok = false
+	if re and aux.GetValueType(re)=="Effect" then
+		local rc=re:GetHandler()
+		if rc and rc:IsSetCard(0x13) then
+			src_ok=true
+		end
+	end
+	if not src_ok then return end
+	for tc in aux.Next(eg) do
+		if tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetEquipTarget()==c then
+			if tc:GetFlagEffect(id)==0 then
+				tc:RegisterFlagEffect(id,RESET_EVENT|RESETS_STANDARD,0,1)
+			end
+		end
+	end
 end
