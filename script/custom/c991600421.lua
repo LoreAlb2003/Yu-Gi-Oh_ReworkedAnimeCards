@@ -83,19 +83,57 @@ end
 function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local a=Duel.GetAttacker()
-	if not a or not a:IsRelateToBattle() then return end
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) or not a or not a:IsRelateToBattle() then return end
+	local guard_pos=c:GetPosition()
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
 	local g=Duel.SelectMatchingCard(tp,s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,1,nil,tp)
 	local sc=g:GetFirst()
 	if not sc then return end
-	local e1=Effect.CreateEffect(c)
-	e1:SetType(EFFECT_TYPE_SINGLE)
-	e1:SetCode(EFFECT_ADD_TYPE)
-	e1:SetValue(TYPE_MONSTER)
-	e1:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_DAMAGE)
-	sc:RegisterEffect(e1)
-	Duel.AdjustInstantly(sc)
-	if sc:IsMonster() and a:CanAttack() and not a:IsImmuneToEffect(e) then
-		Duel.ChangeAttackTarget(sc)
+	local eqc=sc:GetEquipTarget()
+	if not eqc then return end
+	-- 1. Parcheggia temporaneamente il Synchro nell'Extra Deck per liberare la SZONE
+	if Duel.SendtoDeck(sc,nil,SEQ_DECKSHUFFLE,REASON_TEMPORARY)>0 and sc:IsLocation(LOCATION_EXTRA) then
+		-- 2. Equipaggia Guardia Granel all'Imperatore nella SZONE appena liberata
+		if Duel.Equip(tp,c,eqc,true) then
+			local e_lim=Effect.CreateEffect(c)
+			e_lim:SetType(EFFECT_TYPE_SINGLE)
+			e_lim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+			e_lim:SetCode(EFFECT_EQUIP_LIMIT)
+			e_lim:SetValue(function(eff,target) return target==eqc end)
+			e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
+			c:RegisterEffect(e_lim)
+			-- 3. Porta il Synchro nella MZONE appena liberata in Posizione d'Attacco
+			if Duel.MoveToField(sc,tp,tp,LOCATION_MZONE,POS_FACEUP_ATTACK,true) then
+				Duel.AdjustInstantly()
+				if a:CanAttack() and not a:IsImmuneToEffect(e) then
+					Duel.ChangeAttackTarget(sc)
+				end
+			end
+		end
 	end
+	-- 4. Ripristino a fine Damage Step: Guardia torna sempre nella sua posizione iniziale
+	local e_ret=Effect.CreateEffect(c)
+	e_ret:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_ret:SetCode(EVENT_DAMAGE_STEP_END)
+	e_ret:SetCountLimit(1)
+	e_ret:SetReset(RESET_PHASE|PHASE_DAMAGE)
+	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos})
+	e_ret:SetCondition(function(eff)
+		return eff:GetHandler():IsLocation(LOCATION_SZONE)
+	end)
+	e_ret:SetOperation(function(eff,tp)
+		local guard=eff:GetHandler()
+		local data=eff:GetLabelObject()
+		local syn=data.syn
+		local eq_target=data.eqc
+		local pos=data.pos
+		if syn and syn:IsLocation(LOCATION_MZONE) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
+			Duel.Equip(tp,syn,eq_target,true)
+		end
+		if guard and guard:IsLocation(LOCATION_SZONE) and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 then
+			Duel.MoveToField(guard,tp,tp,LOCATION_MZONE,pos,true)
+		end
+		Duel.AdjustInstantly()
+	end)
+	Duel.RegisterEffect(e_ret,tp)
 end
