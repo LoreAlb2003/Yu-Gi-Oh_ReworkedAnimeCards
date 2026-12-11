@@ -90,28 +90,26 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	local sc=g:GetFirst()
 	if not sc then return end
 	local eqc=sc:GetEquipTarget()
-	if not eqc then return end
-	-- 1. Parcheggia temporaneamente il Synchro nell'Extra Deck per liberare la SZONE
-	if Duel.SendtoDeck(sc,nil,SEQ_DECKSHUFFLE,REASON_TEMPORARY)>0 and sc:IsLocation(LOCATION_EXTRA) then
-		-- 2. Equipaggia Guardia Granel all'Imperatore nella SZONE appena liberata
-		if Duel.Equip(tp,c,eqc,true) then
-			local e_lim=Effect.CreateEffect(c)
-			e_lim:SetType(EFFECT_TYPE_SINGLE)
-			e_lim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_lim:SetCode(EFFECT_EQUIP_LIMIT)
-			e_lim:SetValue(function(eff,target) return target==eqc end)
-			e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
-			c:RegisterEffect(e_lim)
-			-- 3. Porta il Synchro nella MZONE appena liberata in Posizione d'Attacco
-			if Duel.MoveToField(sc,tp,tp,LOCATION_MZONE,POS_FACEUP_ATTACK,true) then
-				Duel.AdjustInstantly()
-				if a:CanAttack() and not a:IsImmuneToEffect(e) then
-					Duel.ChangeAttackTarget(sc)
-				end
+	if not eqc or not eqc:IsFaceup() or not eqc:IsLocation(LOCATION_MZONE) then return end
+	-- 1. Equipaggia Guardia Granel all'Imperatore (libera uno slot MZONE)
+	if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,c,eqc,true) then
+		local e_lim=Effect.CreateEffect(c)
+		e_lim:SetType(EFFECT_TYPE_SINGLE)
+		e_lim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_lim:SetCode(EFFECT_EQUIP_LIMIT)
+		e_lim:SetValue(function(eff,target) return target==eqc end)
+		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
+		c:RegisterEffect(e_lim)
+		Duel.AdjustInstantly()
+		-- 2. Sposta il Synchro dalla SZONE alla MZONE appena liberata in Posizione d'Attacco
+		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.MoveToField(sc,tp,tp,LOCATION_MZONE,POS_FACEUP_ATTACK,true) then
+			Duel.AdjustInstantly(sc)
+			if sc:IsLocation(LOCATION_MZONE) and sc:IsControler(tp) and a:CanAttack() and not a:IsImmuneToEffect(e) then
+				Duel.ChangeAttackTarget(sc)
 			end
 		end
 	end
-	-- 4. Ripristino a fine Damage Step: Guardia torna sempre nella sua posizione iniziale
+	-- 3. Ripristino a fine Damage Step: Guardia torna nella sua posizione iniziale
 	local e_ret=Effect.CreateEffect(c)
 	e_ret:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e_ret:SetCode(EVENT_DAMAGE_STEP_END)
@@ -127,9 +125,18 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		local syn=data.syn
 		local eq_target=data.eqc
 		local pos=data.pos
-		if syn and syn:IsLocation(LOCATION_MZONE) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
-			Duel.Equip(tp,syn,eq_target,true)
+		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(tp) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
+			if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,syn,eq_target,true) then
+				local slim=Effect.CreateEffect(guard)
+				slim:SetType(EFFECT_TYPE_SINGLE)
+				slim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+				slim:SetCode(EFFECT_EQUIP_LIMIT)
+				slim:SetValue(function(eff2,target) return target==eq_target end)
+				slim:SetReset(RESET_EVENT|RESETS_STANDARD)
+				syn:RegisterEffect(slim)
+			end
 		end
+		Duel.AdjustInstantly()
 		if guard and guard:IsLocation(LOCATION_SZONE) and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 then
 			Duel.MoveToField(guard,tp,tp,LOCATION_MZONE,pos,true)
 		end
