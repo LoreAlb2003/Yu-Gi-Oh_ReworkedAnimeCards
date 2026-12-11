@@ -79,7 +79,9 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
 end
 function s.equipop(c,e,tp,tc)
-	c:EquipByEffectAndLimitRegister(e,tp,tc)
+	if c:EquipByEffectAndLimitRegister(e,tp,tc) then
+		Duel.AdjustInstantly(c)
+	end
 end
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -88,14 +90,16 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		s.equipop(c,e,tp,tc)
 	end
 end
-function s.eqatkfilter(c)
-	return c:IsFaceup() and c:IsType(TYPE_SYNCHRO)
+function s.eqatkfilter(tc,eq_host)
+	return tc:IsFaceup() and tc:IsLocation(LOCATION_SZONE) and tc:GetEquipTarget()==eq_host
+		and tc:IsOriginalType(TYPE_SYNCHRO)
 end
 function s.eqatkval(e,c)
-	local eqg=c:GetEquipGroup()
-	if not eqg or #eqg==0 then return 0 end
+	local tp=c:GetControler()
+	local g=Duel.GetMatchingGroup(s.eqatkfilter,tp,LOCATION_SZONE,0,nil,c)
+	if not g or #g==0 then return 0 end
 	local sum=0
-	for tc in aux.Next(eqg:Filter(s.eqatkfilter,nil)) do
+	for tc in aux.Next(g) do
 		local atk=tc:GetTextAttack()
 		if atk>0 then sum=sum+atk end
 	end
