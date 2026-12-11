@@ -18,7 +18,7 @@ function s.initial_effect(c)
 	e1:SetCode(EFFECT_SELF_DESTROY)
 	e1:SetCondition(s.sdcon)
 	c:RegisterEffect(e1)
-	--Blocca Evocazione Normale di altri "Difesa" se ne controlli già 1
+	--Blocca Evocazione Normale di altri "Guardia" se ne controlli già 1
 	local e_ns=Effect.CreateEffect(c)
 	e_ns:SetType(EFFECT_TYPE_FIELD)
 	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -27,7 +27,7 @@ function s.initial_effect(c)
 	e_ns:SetTargetRange(1,0)
 	e_ns:SetTarget(s.nslimit)
 	c:RegisterEffect(e_ns)
-	--Se controlli più di 1 mostro "Meklord" "Difesa", distruggi quelli in eccesso
+	--Se controlli più di 1 mostro "Meklord" "Guardia", distruggi quelli in eccesso
 	local e_ex=Effect.CreateEffect(c)
 	e_ex:SetType(EFFECT_TYPE_SINGLE)
 	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -101,21 +101,30 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
 		c:RegisterEffect(e_lim)
 		Duel.AdjustInstantly()
-		-- 2. Sposta il Synchro dalla SZONE alla MZONE appena liberata in Posizione d'Attacco
-		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.MoveToField(sc,tp,tp,LOCATION_MZONE,POS_FACEUP_ATTACK,true) then
+		-- 2. Blocca temporaneamente l'attivazione degli effetti del Synchro fino a fine Damage Step
+		local e_notrig=Effect.CreateEffect(c)
+		e_notrig:SetType(EFFECT_TYPE_SINGLE)
+		e_notrig:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_notrig:SetCode(EFFECT_CANNOT_TRIGGER)
+		e_notrig:SetReset(RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE)
+		sc:RegisterEffect(e_notrig)
+		-- 3. Evoca Specialmente il Synchro dalla SZONE alla MZONE appena liberata in Posizione d'Attacco
+		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.SpecialSummon(sc,0,tp,tp,true,false,POS_FACEUP_ATTACK)>0 then
 			Duel.AdjustInstantly(sc)
 			if sc:IsLocation(LOCATION_MZONE) and sc:IsControler(tp) and a:CanAttack() and not a:IsImmuneToEffect(e) then
 				Duel.ChangeAttackTarget(sc)
 			end
+		else
+			e_notrig:Reset()
 		end
 	end
-	-- 3. Ripristino a fine Damage Step: Guardia torna nella sua posizione iniziale
+	-- 4. Ripristino a fine Damage Step: Guardia torna sempre nella sua posizione iniziale
 	local e_ret=Effect.CreateEffect(c)
 	e_ret:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e_ret:SetCode(EVENT_DAMAGE_STEP_END)
 	e_ret:SetCountLimit(1)
 	e_ret:SetReset(RESET_PHASE|PHASE_DAMAGE)
-	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos})
+	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig})
 	e_ret:SetCondition(function(eff)
 		return eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
@@ -125,6 +134,10 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		local syn=data.syn
 		local eq_target=data.eqc
 		local pos=data.pos
+		local notrig=data.notrig
+		if notrig then
+			pcall(function() notrig:Reset() end)
+		end
 		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(tp) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
 			if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,syn,eq_target,true) then
 				local slim=Effect.CreateEffect(guard)
