@@ -72,7 +72,7 @@ end
 function s.eqsynchrofilter(c,tp)
 	local eqc=c:GetEquipTarget()
 	return c:IsFaceup() and c:IsLocation(LOCATION_SZONE) and c:IsControler(tp)
-		and c:IsType(TYPE_SYNCHRO)
+		and c:IsOriginalType(TYPE_SYNCHRO)
 		and eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
 end
 function s.cbcon(e,tp,eg,ep,ev,re,r,rp)
