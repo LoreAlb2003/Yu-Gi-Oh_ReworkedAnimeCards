@@ -28,6 +28,7 @@ function s.initial_effect(c)
 	e4:SetRange(LOCATION_MZONE)
 	e4:SetCode(EFFECT_CANNOT_ATTACK_ANNOUNCE)
 	e4:SetTargetRange(LOCATION_MZONE,0)
+	e4:SetCondition(s.ancon)
 	e4:SetTarget(s.antarget)
 	c:RegisterEffect(e4)
 	--Once per turn: You can target 1 Synchro Monster your opponent controls; equip that target to this card.
@@ -72,6 +73,9 @@ function s.val(e,c)
 end
 function s.effval(e,re)
 	return re:GetHandlerPlayer()~=e:GetHandlerPlayer()
+end
+function s.ancon(e)
+	return not Duel.IsPlayerAffectedByEffect(e:GetHandlerPlayer(),991600420)
 end
 function s.antarget(e,c)
 	return c~=e:GetHandler()

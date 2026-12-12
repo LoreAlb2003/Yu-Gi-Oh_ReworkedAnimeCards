@@ -254,6 +254,19 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		pierce=e_pierce
 	}
 
+	-- Segnale per sospendere temporaneamente il divieto d'attacco dell'Imperatore sugli altri mostri
+	local e_flag=Effect.CreateEffect(c)
+	e_flag:SetType(EFFECT_TYPE_FIELD)
+	e_flag:SetCode(id)
+	e_flag:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_flag:SetTargetRange(1,0)
+	e_flag:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_flag:SetCondition(function()
+		return not state.attacked and not state.returned
+			and sc and sc:IsLocation(LOCATION_MZONE) and sc:IsFaceup()
+	end)
+	Duel.RegisterEffect(e_flag,tp)
+
 	-- In questa Battle Phase, non puoi dichiarare attacchi con altri mostri finché non dichiari un attacco con sc
 	local e_block=Effect.CreateEffect(c)
 	e_block:SetType(EFFECT_TYPE_FIELD)
@@ -284,6 +297,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	e_atk:SetOperation(function(eff,etp,eg,ep,ev,re,r,rp)
 		local st=eff:GetLabelObject()
 		st.attacked=true
+		if e_flag then pcall(function() e_flag:Reset() end) end
 		if e_block then pcall(function() e_block:Reset() end) end
 	end)
 	Duel.RegisterEffect(e_atk,tp)
@@ -299,6 +313,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			p=handler_card and handler_card:GetControler() or 0
 		end
 		st.returned=true
+		if e_flag then pcall(function() e_flag:Reset() end) end
 		if e_block then pcall(function() e_block:Reset() end) end
 		if e_atk then pcall(function() e_atk:Reset() end) end
 		if st.notrig then pcall(function() st.notrig:Reset() end) end
