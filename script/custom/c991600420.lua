@@ -55,25 +55,8 @@ function s.sdcon(e)
 	return not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),0,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
 
-function s.atknamefilter(c)
-	return c:IsFaceup() and c:IsSetCard(0x13)
-		and (c:IsCode(id) or string.find(c:GetCode() and "", "") ~= nil)
-end
-
--- Filtro per mostri "Meklord" con "Attack" (o "Attacco") nel nome:
--- se imposti i nomi nel .cdb, puoi sostituire/integrare con string.find sul nome se necessario
-function s.is_meklord_attack(c)
-	if not c:IsFaceup() or not c:IsSetCard(0x13) then return false end
-	local name=c:GetCode()
-	-- Controlla sia codice corrente che eventuale nome contenente "Attack" o "Attacco"
-	local ok=false
-	Duel.BreakEffect()
-	return c:IsCode(id)
-end
-
 function s.exfilter(c)
 	if not c:IsFaceup() or not c:IsSetCard(0x13) then return false end
-	-- Se ha il flag/codice di questa carta o nome con "Attack"/"Attacco"
 	if c:GetOriginalCode()==id then return true end
 	return false
 end
@@ -95,73 +78,55 @@ end
 
 -- 1. Equipaggia un Synchro dell'avversario distrutto in battaglia da un mostro "∞" e mandato al Cimitero
 function s.bdfilter(c,tp)
-	return c:IsLocation(LOCATION_GRAVE) and c:GetPreviousControler()==1-tp
-		and c:IsOriginalType(TYPE_SYNCHRO) and (c:GetReason()&REASON_BATTLE)~=0
+	local bc=c:GetReasonCard()
+	return c:IsLocation(LOCATION_GRAVE) and c:IsMonster() and c:IsReason(REASON_BATTLE)
+		and c:GetPreviousControler()==1-tp and c:IsOriginalType(TYPE_SYNCHRO)
+		and bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity()
 end
 
 function s.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,nil) then return false end
-	for tc in aux.Next(eg) do
-		if s.bdfilter(tc,tp) then
-			local bc=tc:GetReasonCard()
-			if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
-				return true
-			end
-		end
-	end
-	return false
+	return eg:IsExists(s.bdfilter,1,nil,tp)
 end
 
 function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return false end
-		for tc in aux.Next(eg) do
-			if s.bdfilter(tc,tp) and tc:IsCanBeEffectTarget(e) then
-				local bc=tc:GetReasonCard()
-				if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
-					return true
-				end
-			end
-		end
-		return false
+		return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
+			and eg:IsExists(s.bdfilter,1,nil,tp)
 	end
-	local g=Group.CreateGroup()
-	for tc in aux.Next(eg) do
-		if s.bdfilter(tc,tp) and tc:IsCanBeEffectTarget(e) then
-			local bc=tc:GetReasonCard()
-			if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
-				g:AddCard(tc)
-			end
-		end
-	end
+	local g=eg:Filter(s.bdfilter,nil,tp)
 	Duel.SetTargetCard(g)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
+	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,g,1,0,0)
 end
 
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
-	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
-	if #g==0 or Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
+	local c=e:GetHandler()
+	if not c:IsRelateToEffect(e) or not c:IsFaceup() then return end
+	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,nil) then return end
+	local g=Duel.GetTargetCards(e):Filter(Card.IsMonster,nil)
+	if #g==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
-	local sc=g:Select(tp,1,1,nil):GetFirst()
-	if not sc then return end
+	local tc=g:Select(tp,1,1,nil):GetFirst()
+	if not tc or not tc:IsRelateToEffect(e) then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
 	local eqc=Duel.SelectMatchingCard(tp,aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,1,nil):GetFirst()
 	if not eqc then return end
-	if Duel.Equip(tp,sc,eqc,true) then
+	if Duel.Equip(tp,tc,eqc,true) then
 		local host_code=eqc:GetOriginalCode()
-		if sc:GetFlagEffect(host_code)==0 then
-			sc:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
+		if tc:GetFlagEffect(host_code)==0 then
+			tc:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
 		end
-		local e_lim=Effect.CreateEffect(e:GetHandler())
+		local e_lim=Effect.CreateEffect(c)
 		e_lim:SetType(EFFECT_TYPE_SINGLE)
 		e_lim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e_lim:SetCode(EFFECT_EQUIP_LIMIT)
 		e_lim:SetValue(function(eff,target) return target==eqc end)
 		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
-		sc:RegisterEffect(e_lim)
+		tc:RegisterEffect(e_lim)
 	end
 end
 
