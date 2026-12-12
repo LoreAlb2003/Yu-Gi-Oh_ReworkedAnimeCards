@@ -266,7 +266,8 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			and sc and sc:IsLocation(LOCATION_MZONE) and sc:IsFaceup() and sc:GetAttackAnnouncedCount()==0
 	end)
 	e_block:SetTarget(function(eff,tc)
-		return tc~=sc
+		if not sc or tc==sc then return false end
+		return true
 	end)
 	Duel.RegisterEffect(e_block,tp)
 
