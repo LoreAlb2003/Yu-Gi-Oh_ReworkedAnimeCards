@@ -241,6 +241,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 
 	-- Stato condiviso per questo ciclo di evocazione/attacco/rientro
 	local state={
+		tp=tp,
 		syn=sc,
 		eqc=eqc,
 		pos=atk_pos,
@@ -275,11 +276,11 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	e_atk:SetCode(EVENT_ATTACK_ANNOUNCE)
 	e_atk:SetReset(RESET_PHASE|PHASE_BATTLE)
 	e_atk:SetLabelObject(state)
-	e_atk:SetCondition(function(eff,tp,eg,ep,ev,re,r,rp)
+	e_atk:SetCondition(function(eff,etp,eg,ep,ev,re,r,rp)
 		local st=eff:GetLabelObject()
 		return not st.returned and eg:IsContains(st.syn)
 	end)
-	e_atk:SetOperation(function(eff,tp,eg,ep,ev,re,r,rp)
+	e_atk:SetOperation(function(eff,etp,eg,ep,ev,re,r,rp)
 		local st=eff:GetLabelObject()
 		st.attacked=true
 		if e_block then pcall(function() e_block:Reset() end) end
@@ -288,7 +289,14 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 
 	-- Funzione di rientro: ri-equipaggia sc a eqc e riporta Granel Attack in MZONE nella posizione iniziale
 	local function do_return(handler_card,owner_tp,st)
-		if st.returned then return end
+		if not st or st.returned then return end
+		local p=st.tp
+		if p~=0 and p~=1 then
+			p=owner_tp
+		end
+		if p~=0 and p~=1 then
+			p=handler_card and handler_card:GetControler() or 0
+		end
 		st.returned=true
 		if e_block then pcall(function() e_block:Reset() end) end
 		if e_atk then pcall(function() e_atk:Reset() end) end
@@ -300,9 +308,9 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 
 		local syn=st.syn
 		local eq_target=st.eqc
-		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(owner_tp)
+		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(p)
 			and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
-			if Duel.GetLocationCount(owner_tp,LOCATION_SZONE)>0 and Duel.Equip(owner_tp,syn,eq_target,true) then
+			if Duel.GetLocationCount(p,LOCATION_SZONE)>0 and Duel.Equip(p,syn,eq_target,true) then
 				local host_code=eq_target:GetOriginalCode()
 				if syn:GetFlagEffect(host_code)==0 then
 					syn:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
@@ -318,8 +326,12 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		end
 		Duel.AdjustInstantly()
 
-		if handler_card and handler_card:IsLocation(LOCATION_SZONE) and Duel.GetLocationCount(owner_tp,LOCATION_MZONE)>0 then
-			Duel.MoveToField(handler_card,owner_tp,owner_tp,LOCATION_MZONE,st.pos,true)
+		local move_pos=st.pos
+		if move_pos~=POS_FACEUP_ATTACK and move_pos~=POS_FACEUP_DEFENSE and move_pos~=POS_FACEDOWN_DEFENSE then
+			move_pos=POS_FACEUP_ATTACK
+		end
+		if handler_card and handler_card:IsLocation(LOCATION_SZONE) and Duel.GetLocationCount(p,LOCATION_MZONE)>0 then
+			Duel.MoveToField(handler_card,p,p,LOCATION_MZONE,move_pos,true)
 		end
 		Duel.AdjustInstantly()
 	end
@@ -333,10 +345,10 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	e_ret_dmg:SetLabelObject(state)
 	e_ret_dmg:SetCondition(function(eff)
 		local st=eff:GetLabelObject()
-		return not st.returned and st.attacked and eff:GetHandler():IsLocation(LOCATION_SZONE)
+		return st and not st.returned and st.attacked and eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
-	e_ret_dmg:SetOperation(function(eff,owner_tp)
-		do_return(eff:GetHandler(),owner_tp,eff:GetLabelObject())
+	e_ret_dmg:SetOperation(function(eff,etp)
+		do_return(eff:GetHandler(),etp,eff:GetLabelObject())
 	end)
 	Duel.RegisterEffect(e_ret_dmg,tp)
 
@@ -348,26 +360,26 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	e_ret_dis:SetLabelObject(state)
 	e_ret_dis:SetCondition(function(eff)
 		local st=eff:GetLabelObject()
-		return not st.returned and st.attacked and eff:GetHandler():IsLocation(LOCATION_SZONE)
+		return st and not st.returned and st.attacked and eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
-	e_ret_dis:SetOperation(function(eff,owner_tp)
-		do_return(eff:GetHandler(),owner_tp,eff:GetLabelObject())
+	e_ret_dis:SetOperation(function(eff,etp)
+		do_return(eff:GetHandler(),etp,eff:GetLabelObject())
 	end)
 	Duel.RegisterEffect(e_ret_dis,tp)
 
 	-- 3) A fine Battle Phase (se non ha attaccato o non è ancora rientrato)
 	local e_ret_bp=Effect.CreateEffect(c)
 	e_ret_bp:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_ret_bp:SetCode(EVENT_PHASE_END)
+	e_ret_bp:SetCode(EVENT_PHASE|PHASE_BATTLE)
 	e_ret_bp:SetCountLimit(1)
 	e_ret_bp:SetReset(RESET_PHASE|PHASE_BATTLE)
 	e_ret_bp:SetLabelObject(state)
 	e_ret_bp:SetCondition(function(eff)
 		local st=eff:GetLabelObject()
-		return not st.returned and Duel.GetCurrentPhase()==PHASE_BATTLE and eff:GetHandler():IsLocation(LOCATION_SZONE)
+		return st and not st.returned and Duel.GetTurnPlayer()==st.tp and eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
-	e_ret_bp:SetOperation(function(eff,owner_tp)
-		do_return(eff:GetHandler(),owner_tp,eff:GetLabelObject())
+	e_ret_bp:SetOperation(function(eff,etp)
+		do_return(eff:GetHandler(),etp,eff:GetLabelObject())
 	end)
 	Duel.RegisterEffect(e_ret_bp,tp)
 end
