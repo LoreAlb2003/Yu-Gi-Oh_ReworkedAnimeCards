@@ -92,7 +92,6 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	local eqc=sc:GetEquipTarget()
 	if not eqc or not eqc:IsFaceup() or not eqc:IsLocation(LOCATION_MZONE) then return end
 	local e_dis, e_diseff, e_notrig
-	local e_tgprot, e_indprot
 	-- 1. Equipaggia Guardia Granel all'Imperatore (libera uno slot MZONE)
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,c,eqc,true) then
 		local e_lim=Effect.CreateEffect(c)
@@ -102,29 +101,6 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		e_lim:SetValue(function(eff,target) return target==eqc end)
 		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
 		c:RegisterEffect(e_lim)
-
-		local prot_rst=RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_DAMAGE
-		e_tgprot=Effect.CreateEffect(c)
-		e_tgprot:SetType(EFFECT_TYPE_SINGLE)
-		e_tgprot:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_CLIENT_HINT)
-		e_tgprot:SetDescription(3009)
-		e_tgprot:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
-		e_tgprot:SetValue(function(eff,re)
-			return not re or re:GetHandler()~=c
-		end)
-		e_tgprot:SetReset(prot_rst)
-		c:RegisterEffect(e_tgprot,true)
-
-		e_indprot=Effect.CreateEffect(c)
-		e_indprot:SetType(EFFECT_TYPE_SINGLE)
-		e_indprot:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_indprot:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
-		e_indprot:SetValue(function(eff,re)
-			return not re or re:GetHandler()~=c
-		end)
-		e_indprot:SetReset(prot_rst)
-		c:RegisterEffect(e_indprot,true)
-
 		Duel.AdjustInstantly()
 		-- 2. Evoca Specialmente il Synchro negandone ed impedendone gli effetti fino a fine Damage Step
 		local spsuc=false
@@ -171,7 +147,7 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	e_ret:SetCode(EVENT_DAMAGE_STEP_END)
 	e_ret:SetCountLimit(1)
 	e_ret:SetReset(RESET_PHASE|PHASE_DAMAGE)
-	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig,dis=e_dis,diseff=e_diseff,tgprot=e_tgprot,indprot=e_indprot})
+	e_ret:SetLabelObject({syn=sc,eqc=eqc,pos=guard_pos,notrig=e_notrig,dis=e_dis,diseff=e_diseff})
 	e_ret:SetCondition(function(eff)
 		return eff:GetHandler():IsLocation(LOCATION_SZONE)
 	end)
@@ -184,13 +160,9 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		local notrig=data.notrig
 		local dis=data.dis
 		local diseff=data.diseff
-		local tgprot=data.tgprot
-		local indprot=data.indprot
 		if notrig then pcall(function() notrig:Reset() end) end
 		if dis then pcall(function() dis:Reset() end) end
 		if diseff then pcall(function() diseff:Reset() end) end
-		if tgprot then pcall(function() tgprot:Reset() end) end
-		if indprot then pcall(function() indprot:Reset() end) end
 		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(tp) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
 			if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,syn,eq_target,true) then
 				local host_code=eq_target:GetOriginalCode()
