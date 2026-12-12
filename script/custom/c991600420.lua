@@ -137,7 +137,7 @@ end
 function s.eqsynchrofilter(c,tp)
 	local eqc=c:GetEquipTarget()
 	return c:IsFaceup() and c:IsLocation(LOCATION_SZONE) and c:IsControler(tp)
-		and c:IsOriginalType(TYPE_SYNCHRO)
+		and (c:IsType(TYPE_SYNCHRO) or c:IsOriginalType(TYPE_SYNCHRO))
 		and c:GetFlagEffect(id+1)==0
 		and eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
 end
@@ -145,21 +145,24 @@ end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
-	if Duel.GetTurnPlayer()~=tp or not Duel.IsBattlePhase() then return false end
+	if not Duel.IsTurnPlayer(tp) or not Duel.IsBattlePhase() then return false end
 	if Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)==0 then return false end
 	return Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
 	if chk==0 then
+		local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
+		if c:IsLocation(LOCATION_MZONE) and c:GetSequence()<5 then ft=ft+1 end
 		return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-			and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+			and ft>0
 			and Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
 	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.SelectMatchingCard(tp,s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,1,nil,tp)
 	Duel.SetTargetCard(g)
-	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,0,0)
+	Duel.SetOperationInfo(0,CATEGORY_EQUIP,c,1,0,0)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
 
