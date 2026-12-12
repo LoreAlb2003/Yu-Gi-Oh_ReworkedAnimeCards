@@ -42,7 +42,9 @@ function s.initial_effect(c)
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,1))
 	e3:SetCategory(CATEGORY_EQUIP+CATEGORY_SPECIAL_SUMMON)
-	e3:SetType(EFFECT_TYPE_IGNITION)
+	e3:SetType(EFFECT_TYPE_QUICK_O)
+	e3:SetCode(EVENT_FREE_CHAIN)
+	e3:SetHintTiming(TIMING_BATTLE_PHASE)
 	e3:SetRange(LOCATION_MZONE)
 	e3:SetCondition(s.spcon)
 	e3:SetTarget(s.sptg)
@@ -143,9 +145,7 @@ end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
-	if Duel.GetTurnPlayer()~=tp or not Duel.IsBattlePhase() or Duel.IsDamageCalculated() or Duel.GetCurrentPhase()==PHASE_DAMAGE or Duel.GetCurrentPhase()==PHASE_DAMAGE_CAL then
-		return false
-	end
+	if Duel.GetTurnPlayer()~=tp or not Duel.IsBattlePhase() then return false end
 	if Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)==0 then return false end
 	return Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
 end
@@ -256,9 +256,11 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	e_block:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
 	e_block:SetTargetRange(LOCATION_MZONE,0)
 	e_block:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_block:SetCondition(function(eff)
+		return not state.attacked and not state.returned
+			and sc and sc:IsLocation(LOCATION_MZONE) and sc:IsFaceup() and sc:GetAttackAnnouncedCount()==0
+	end)
 	e_block:SetTarget(function(eff,tc)
-		if state.attacked or state.returned then return false end
-		if not sc or not sc:IsLocation(LOCATION_MZONE) or not sc:IsFaceup() then return false end
 		return tc~=sc
 	end)
 	Duel.RegisterEffect(e_block,tp)
