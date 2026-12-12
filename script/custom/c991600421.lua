@@ -18,7 +18,7 @@ function s.initial_effect(c)
 	e1:SetCode(EFFECT_SELF_DESTROY)
 	e1:SetCondition(s.sdcon)
 	c:RegisterEffect(e1)
-	--Blocca Evocazione Normale di altri "Guardia" se ne controlli già 1
+	--Blocca Evocazione Normale di altri "Difesa" se ne controlli già 1
 	local e_ns=Effect.CreateEffect(c)
 	e_ns:SetType(EFFECT_TYPE_FIELD)
 	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -27,7 +27,7 @@ function s.initial_effect(c)
 	e_ns:SetTargetRange(1,0)
 	e_ns:SetTarget(s.nslimit)
 	c:RegisterEffect(e_ns)
-	--Se controlli più di 1 mostro "Meklord" "Guardia", distruggi quelli in eccesso
+	--Se controlli più di 1 mostro "Meklord" "Difesa", distruggi quelli in eccesso
 	local e_ex=Effect.CreateEffect(c)
 	e_ex:SetType(EFFECT_TYPE_SINGLE)
 	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -35,7 +35,7 @@ function s.initial_effect(c)
 	e_ex:SetCode(EFFECT_SELF_DESTROY)
 	e_ex:SetCondition(s.excon)
 	c:RegisterEffect(e_ex)
-	--change battle target
+	--change battle target to equipped Synchro Monster
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,0))
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
