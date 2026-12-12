@@ -65,7 +65,7 @@ function s.initial_effect(c)
 	e3:SetCondition(s.cbcon)
 	e3:SetOperation(s.cbop)
 	c:RegisterEffect(e3)
-	--Once per turn, during either player's turn, when your opponent activates a monster effect: You can negate that effect.
+	--Once per turn, when your opponent activates a monster effect on the field (Quick Effect): You can negate that effect.
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(id,2))
 	e4:SetCategory(CATEGORY_DISABLE)
@@ -253,8 +253,9 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 end
 function s.negcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
+	local trig_loc=Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_LOCATION)
 	return c:IsFaceup() and not c:IsStatus(STATUS_BATTLE_DESTROYED)
-		and rp~=tp and re:IsMonsterEffect() and Duel.IsChainDisablable(ev)
+		and rp~=tp and re:IsMonsterEffect() and trig_loc==LOCATION_MZONE and Duel.IsChainDisablable(ev)
 end
 function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
