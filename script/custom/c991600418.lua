@@ -50,12 +50,6 @@ function s.initial_effect(c)
 	e6:SetCode(EFFECT_UPDATE_ATTACK)
 	e6:SetValue(s.eqatkval)
 	c:RegisterEffect(e6)
-	local e_eqtrack=Effect.CreateEffect(c)
-	e_eqtrack:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_eqtrack:SetCode(EVENT_EQUIP)
-	e_eqtrack:SetRange(LOCATION_MZONE)
-	e_eqtrack:SetOperation(s.eqtrackop)
-	c:RegisterEffect(e_eqtrack)
 end
 s.listed_series={0x3013}
 function s.eqval(ec,c,tp)
@@ -86,17 +80,8 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local g=Duel.SelectTarget(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
 end
--- Funzione di supporto per segnare un Synchro come equipaggiato da una carta "Meklord" a host
-local function MarkMeklordEquip(tc, host, src)
-	if not tc or not host then return end
-	if tc:GetFlagEffect(id) == 0 then
-		tc:RegisterFlagEffect(id, RESET_EVENT|RESETS_STANDARD, 0, 1)
-	end
-end
-
 function s.equipop(c,e,tp,tc)
 	if c:EquipByEffectAndLimitRegister(e,tp,tc) then
-		MarkMeklordEquip(tc, c, e:GetHandler())
 		Duel.AdjustInstantly(c)
 	end
 end
@@ -109,7 +94,7 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 end
 function s.eqatkfilter(tc,eq_host)
 	return tc:IsFaceup() and tc:IsLocation(LOCATION_SZONE) and tc:GetEquipTarget()==eq_host
-		and tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetFlagEffect(id)>0
+		and tc:IsOriginalType(TYPE_SYNCHRO)
 end
 function s.eqatkval(e,c)
 	local tp=c:GetControler()
@@ -121,23 +106,4 @@ function s.eqatkval(e,c)
 		if atk>0 then sum=sum+atk end
 	end
 	return sum
-end
-function s.eqtrackop(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return end
-	local src_ok = false
-	if re and aux.GetValueType(re)=="Effect" then
-		local rc=re:GetHandler()
-		if rc and rc:IsSetCard(0x13) then
-			src_ok=true
-		end
-	end
-	if not src_ok then return end
-	for tc in aux.Next(eg) do
-		if tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetEquipTarget()==c then
-			if tc:GetFlagEffect(id)==0 then
-				tc:RegisterFlagEffect(id,RESET_EVENT|RESETS_STANDARD,0,1)
-			end
-		end
-	end
 end
