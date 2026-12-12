@@ -92,7 +92,6 @@ local function MarkMeklordEquip(tc, host)
 		tc:RegisterFlagEffect(code,RESET_EVENT|RESETS_STANDARD,0,1)
 	end
 end
-
 function s.equipop(c,e,tp,tc)
 	if c:EquipByEffectAndLimitRegister(e,tp,tc) then
 		MarkMeklordEquip(tc, c)
