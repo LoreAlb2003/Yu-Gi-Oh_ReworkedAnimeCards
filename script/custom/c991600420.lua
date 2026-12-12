@@ -2,6 +2,7 @@
 --Granel Attack
 Duel.LoadScript("c420.lua")
 local s,id=GetID()
+s.sp_used={}
 function s.initial_effect(c)
 	--Sempre trattata come carta "Meklord" (se non già nel .cdb)
 	local e0=Effect.CreateEffect(c)
@@ -137,10 +138,10 @@ end
 -- seleziona 1 Synchro equipaggiato a un mostro "∞" che controlli (evocabile solo 1 volta per turno per quel Synchro)
 function s.eqsynchrofilter(c,tp)
 	local eqc=c:GetEquipTarget()
-	return c:IsFaceup() and c:IsLocation(LOCATION_SZONE) and c:IsControler(tp)
-		and (c:IsType(TYPE_SYNCHRO) or c:IsOriginalType(TYPE_SYNCHRO))
-		and c:GetFlagEffect(id+1)==0
-		and eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_SZONE) or not c:IsControler(tp) then return false end
+	if not (c:IsType(TYPE_SYNCHRO) or c:IsOriginalType(TYPE_SYNCHRO)) then return false end
+	if c:GetFlagEffect(id+1)~=0 or (s.sp_used[c] and s.sp_used[c]==Duel.GetTurnCount()) then return false end
+	return eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
 end
 
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
@@ -190,8 +191,9 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 
 	-- Evoca Specialmente il Synchro in Posizione d'Attacco (1 volta per turno per quel Synchro)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	if sc:GetFlagEffect(id+1)~=0 then return end
-	sc:RegisterFlagEffect(id+1,RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END,0,1)
+	if sc:GetFlagEffect(id+1)~=0 or (s.sp_used[sc] and s.sp_used[sc]==Duel.GetTurnCount()) then return end
+	sc:RegisterFlagEffect(id+1,RESET_PHASE|PHASE_END,0,1)
+	s.sp_used[sc]=Duel.GetTurnCount()
 
 	local e_dis, e_diseff, e_notrig, e_nodir, e_pierce
 	local spsuc=false
@@ -393,9 +395,3 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	e_ret_bp:SetCondition(function(eff)
 		local st=eff:GetLabelObject()
 		return st and not st.returned and Duel.GetTurnPlayer()==st.tp and eff:GetHandler():IsLocation(LOCATION_SZONE)
-	end)
-	e_ret_bp:SetOperation(function(eff,etp)
-		do_return(eff:GetHandler(),etp,eff:GetLabelObject())
-	end)
-	Duel.RegisterEffect(e_ret_bp,tp)
-end
