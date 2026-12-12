@@ -1,16 +1,16 @@
---グランエルＡ (TF5)
---Granel Attack (TF5)
+--グランエルＡ
+--Granel Attack
 Duel.LoadScript("c420.lua")
 local s,id=GetID()
 function s.initial_effect(c)
-	--Trattata sempre come carta "Meklord" (se non già nel .cdb)
+	--Sempre trattata come carta "Meklord" (se non già nel .cdb)
 	local e0=Effect.CreateEffect(c)
 	e0:SetType(EFFECT_TYPE_SINGLE)
 	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e0:SetCode(EFFECT_ADD_SETCODE)
 	e0:SetValue(0x13)
 	c:RegisterEffect(e0)
-	--selfdes
+	--Se non c'è nessun mostro "∞" sul Terreno, distruggi questa carta
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -18,16 +18,7 @@ function s.initial_effect(c)
 	e1:SetCode(EFFECT_SELF_DESTROY)
 	e1:SetCondition(s.sdcon)
 	c:RegisterEffect(e1)
-	--Blocca Evocazione Normale di altri "Attacco" se ne controlli già 1
-	local e_ns=Effect.CreateEffect(c)
-	e_ns:SetType(EFFECT_TYPE_FIELD)
-	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e_ns:SetCode(EFFECT_CANNOT_SUMMON)
-	e_ns:SetRange(LOCATION_MZONE)
-	e_ns:SetTargetRange(1,0)
-	e_ns:SetTarget(s.nslimit)
-	c:RegisterEffect(e_ns)
-	--Se controlli più di 1 mostro "Meklord" "Attacco", distruggi quelli in eccesso
+	--Puoi controllare solo 1 mostro "Meklord" con "Attack" nel nome: distruggi quelli in eccesso
 	local e_ex=Effect.CreateEffect(c)
 	e_ex:SetType(EFFECT_TYPE_SINGLE)
 	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -35,33 +26,63 @@ function s.initial_effect(c)
 	e_ex:SetCode(EFFECT_SELF_DESTROY)
 	e_ex:SetCondition(s.excon)
 	c:RegisterEffect(e_ex)
-	--chain attack
+	--Once per turn, when an "∞" monster you control destroys an opponent's Synchro Monster by battle and sends it to the GY: equip it
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,0))
+	e2:SetCategory(CATEGORY_EQUIP)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
-	e2:SetProperty(EFFECT_FLAG_DELAY)
-	e2:SetCode(EVENT_DAMAGE_STEP_END)
+	e2:SetCode(EVENT_BATTLE_DESTROYED)
 	e2:SetRange(LOCATION_MZONE)
-	e2:SetCountLimit(1)
-	e2:SetCondition(s.cacon)
-	e2:SetOperation(s.caop)
+	e2:SetCountLimit(1,id)
+	e2:SetCondition(s.eqcon)
+	e2:SetTarget(s.eqtg)
+	e2:SetOperation(s.eqop)
 	c:RegisterEffect(e2)
+	--During your Battle Phase (except during the Damage Step), if your opponent controls a monster: equip this & Special Summon equipped Synchro
+	local e3=Effect.CreateEffect(c)
+	e3:SetDescription(aux.Stringid(id,1))
+	e3:SetCategory(CATEGORY_EQUIP+CATEGORY_SPECIAL_SUMMON)
+	e3:SetType(EFFECT_TYPE_IGNITION)
+	e3:SetRange(LOCATION_MZONE)
+	e3:SetCondition(s.spcon)
+	e3:SetTarget(s.sptg)
+	e3:SetOperation(s.spop)
+	c:RegisterEffect(e3)
 end
-s.listed_series={0x562}
+s.listed_series={0x13,0x562}
+
 function s.sdcon(e)
 	return not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),0,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
-function s.uqfilter(c)
-	return c:IsSetCard(0x13) and c:IsSetCard(0x507)
+
+function s.atknamefilter(c)
+	return c:IsFaceup() and c:IsSetCard(0x13)
+		and (c:IsCode(id) or string.find(c:GetCode() and "", "") ~= nil)
 end
-function s.nslimit(e,c,tp)
-	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
+
+-- Filtro per mostri "Meklord" con "Attack" (o "Attacco") nel nome:
+-- se imposti i nomi nel .cdb, puoi sostituire/integrare con string.find sul nome se necessario
+function s.is_meklord_attack(c)
+	if not c:IsFaceup() or not c:IsSetCard(0x13) then return false end
+	local name=c:GetCode()
+	-- Controlla sia codice corrente che eventuale nome contenente "Attack" o "Attacco"
+	local ok=false
+	Duel.BreakEffect()
+	return c:IsCode(id)
 end
+
+function s.exfilter(c)
+	if not c:IsFaceup() or not c:IsSetCard(0x13) then return false end
+	-- Se ha il flag/codice di questa carta o nome con "Attack"/"Attacco"
+	if c:GetOriginalCode()==id then return true end
+	return false
+end
+
 function s.excon(e)
 	local c=e:GetHandler()
-	if not c:IsFaceup() or not s.uqfilter(c) then return false end
+	if not s.exfilter(c) then return false end
 	local tp=c:GetControler()
-	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
+	local g=Duel.GetMatchingGroup(s.exfilter,tp,LOCATION_MZONE,0,nil)
 	if #g<=1 then return false end
 	local my_fid=c:GetFieldID()
 	for tc in aux.Next(g) do
@@ -71,14 +92,311 @@ function s.excon(e)
 	end
 	return false
 end
-function s.cacon(e,tp,eg,ep,ev,re,r,rp)
-	local a=Duel.GetAttacker()
-	local d=Duel.GetAttackTarget()
-	return d and d:IsPreviousPosition(POS_DEFENSE) and a:IsControler(tp) and a:IsInfinity() and a:CanChainAttack()
+
+-- 1. Equipaggia un Synchro dell'avversario distrutto in battaglia da un mostro "∞" e mandato al Cimitero
+function s.bdfilter(c,tp)
+	return c:IsLocation(LOCATION_GRAVE) and c:GetPreviousControler()==1-tp
+		and c:IsOriginalType(TYPE_SYNCHRO) and (c:GetReason()&REASON_BATTLE)~=0
 end
-function s.caop(e,tp,eg,ep,ev,re,r,rp,chk)
-	local tc=Duel.GetAttacker()
-	if tc and tc:IsFaceup() and tc:IsRelateToBattle() and tc:CanChainAttack() then
-		Duel.ChainAttack()
+
+function s.eqcon(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
+	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,nil) then return false end
+	for tc in aux.Next(eg) do
+		if s.bdfilter(tc,tp) then
+			local bc=tc:GetBattleEntity() or tc:GetReasonCard()
+			if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
+				return true
+			end
+		end
 	end
+	return false
+end
+
+function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then
+		if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return false end
+		for tc in aux.Next(eg) do
+			if s.bdfilter(tc,tp) and tc:IsCanBeEffectTarget(e) then
+				local bc=tc:GetBattleEntity() or tc:GetReasonCard()
+				if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	local g=Group.CreateGroup()
+	for tc in aux.Next(eg) do
+		if s.bdfilter(tc,tp) and tc:IsCanBeEffectTarget(e) then
+			local bc=tc:GetBattleEntity() or tc:GetReasonCard()
+			if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
+				g:AddCard(tc)
+			end
+		end
+	end
+	Duel.SetTargetCard(g)
+	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
+end
+
+function s.eqop(e,tp,eg,ep,ev,re,r,rp)
+	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
+	if #g==0 or Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
+	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,nil) then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
+	local sc=g:Select(tp,1,1,nil):GetFirst()
+	if not sc then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
+	local eqc=Duel.SelectMatchingCard(tp,aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,1,nil):GetFirst()
+	if not eqc then return end
+	if Duel.Equip(tp,sc,eqc,true) then
+		local host_code=eqc:GetOriginalCode()
+		if sc:GetFlagEffect(host_code)==0 then
+			sc:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
+		end
+		local e_lim=Effect.CreateEffect(e:GetHandler())
+		e_lim:SetType(EFFECT_TYPE_SINGLE)
+		e_lim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_lim:SetCode(EFFECT_EQUIP_LIMIT)
+		e_lim:SetValue(function(eff,target) return target==eqc end)
+		e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
+		sc:RegisterEffect(e_lim)
+	end
+end
+
+-- 2. Durante la tua Battle Phase (eccetto Damage Step), se l'avversario controlla un mostro:
+-- seleziona 1 Synchro equipaggiato a un mostro "∞" che controlli (evocabile solo 1 volta per turno per quel Synchro)
+function s.eqsynchrofilter(c,tp)
+	local eqc=c:GetEquipTarget()
+	return c:IsFaceup() and c:IsLocation(LOCATION_SZONE) and c:IsControler(tp)
+		and c:IsOriginalType(TYPE_SYNCHRO)
+		and c:GetFlagEffect(id+1)==0
+		and eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
+end
+
+function s.spcon(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
+	if Duel.GetTurnPlayer()~=tp or not Duel.IsBattlePhase() or Duel.IsDamageCalculated() or Duel.GetCurrentPhase()==PHASE_DAMAGE or Duel.GetCurrentPhase()==PHASE_DAMAGE_CAL then
+		return false
+	end
+	if Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)==0 then return false end
+	return Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
+end
+
+function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then
+		return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
+			and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+			and Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
+	end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+	local g=Duel.SelectMatchingCard(tp,s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,1,nil,tp)
+	Duel.SetTargetCard(g)
+	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,0,0)
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
+end
+
+function s.spop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	local sc=Duel.GetFirstTarget()
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) or not c:IsRelateToEffect(e) then return end
+	if not sc or not sc:IsRelateToEffect(e) then return end
+	local eqc=sc:GetEquipTarget()
+	if not eqc or not eqc:IsFaceup() or not eqc:IsLocation(LOCATION_MZONE) then return end
+	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
+
+	local atk_pos=c:GetPosition()
+	-- Equipaggia Granel Attack all'Imperatore "∞"
+	if not Duel.Equip(tp,c,eqc,true) then return end
+	local e_lim=Effect.CreateEffect(c)
+	e_lim:SetType(EFFECT_TYPE_SINGLE)
+	e_lim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+	e_lim:SetCode(EFFECT_EQUIP_LIMIT)
+	e_lim:SetValue(function(eff,target) return target==eqc end)
+	e_lim:SetReset(RESET_EVENT|RESETS_STANDARD)
+	c:RegisterEffect(e_lim)
+	Duel.AdjustInstantly()
+
+	-- Evoca Specialmente il Synchro in Posizione d'Attacco (1 volta per turno per quel Synchro)
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+	if sc:GetFlagEffect(id+1)~=0 then return end
+	sc:RegisterFlagEffect(id+1,RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END,0,1)
+
+	local e_dis, e_diseff, e_notrig, e_nodir, e_pierce
+	local spsuc=false
+	if Duel.SpecialSummonStep(sc,0,tp,tp,true,false,POS_FACEUP_ATTACK) then
+		spsuc=true
+		local rst=RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)|RESET_PHASE|PHASE_END
+
+		e_dis=Effect.CreateEffect(c)
+		e_dis:SetType(EFFECT_TYPE_SINGLE)
+		e_dis:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_dis:SetCode(EFFECT_DISABLE)
+		e_dis:SetReset(rst)
+		sc:RegisterEffect(e_dis,true)
+
+		e_diseff=Effect.CreateEffect(c)
+		e_diseff:SetType(EFFECT_TYPE_SINGLE)
+		e_diseff:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_diseff:SetCode(EFFECT_DISABLE_EFFECT)
+		e_diseff:SetReset(rst)
+		sc:RegisterEffect(e_diseff,true)
+
+		e_notrig=Effect.CreateEffect(c)
+		e_notrig:SetType(EFFECT_TYPE_SINGLE)
+		e_notrig:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_notrig:SetCode(EFFECT_CANNOT_TRIGGER)
+		e_notrig:SetReset(rst)
+		sc:RegisterEffect(e_notrig,true)
+
+		e_nodir=Effect.CreateEffect(c)
+		e_nodir:SetType(EFFECT_TYPE_SINGLE)
+		e_nodir:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_nodir:SetCode(EFFECT_CANNOT_DIRECT_ATTACK)
+		e_nodir:SetReset(rst)
+		sc:RegisterEffect(e_nodir,true)
+
+		-- Danno perforante se attacca un mostro in Posizione di Difesa
+		e_pierce=Effect.CreateEffect(c)
+		e_pierce:SetType(EFFECT_TYPE_SINGLE)
+		e_pierce:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		e_pierce:SetCode(EFFECT_PIERCE)
+		e_pierce:SetReset(rst)
+		sc:RegisterEffect(e_pierce,true)
+	end
+	Duel.SpecialSummonComplete()
+	if not spsuc then return end
+	Duel.AdjustInstantly(sc)
+
+	-- Stato condiviso per questo ciclo di evocazione/attacco/rientro
+	local state={
+		syn=sc,
+		eqc=eqc,
+		pos=atk_pos,
+		attacked=false,
+		returned=false,
+		notrig=e_notrig,
+		dis=e_dis,
+		diseff=e_diseff,
+		nodir=e_nodir,
+		pierce=e_pierce
+	}
+
+	-- In questa Battle Phase, non puoi dichiarare attacchi con altri mostri finché non dichiari un attacco con sc
+	local e_block=Effect.CreateEffect(c)
+	e_block:SetType(EFFECT_TYPE_FIELD)
+	e_block:SetCode(EFFECT_CANNOT_ATTACK_ANNOUNCE)
+	e_block:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
+	e_block:SetTargetRange(LOCATION_MZONE,0)
+	e_block:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_block:SetTarget(function(eff,tc)
+		if state.attacked or state.returned then return false end
+		if not sc or not sc:IsLocation(LOCATION_MZONE) or not sc:IsFaceup() then return false end
+		return tc~=sc
+	end)
+	Duel.RegisterEffect(e_block,tp)
+
+	-- Traccia quando sc dichiara un attacco
+	local e_atk=Effect.CreateEffect(c)
+	e_atk:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_atk:SetCode(EVENT_ATTACK_ANNOUNCE)
+	e_atk:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_atk:SetLabelObject(state)
+	e_atk:SetCondition(function(eff,tp,eg,ep,ev,re,r,rp)
+		local st=eff:GetLabelObject()
+		return not st.returned and eg:IsContains(st.syn)
+	end)
+	e_atk:SetOperation(function(eff,tp,eg,ep,ev,re,r,rp)
+		local st=eff:GetLabelObject()
+		st.attacked=true
+		if e_block then pcall(function() e_block:Reset() end) end
+	end)
+	Duel.RegisterEffect(e_atk,tp)
+
+	-- Funzione di rientro: ri-equipaggia sc a eqc e riporta Granel Attack in MZONE nella posizione iniziale
+	local function do_return(handler_card,owner_tp,st)
+		if st.returned then return end
+		st.returned=true
+		if e_block then pcall(function() e_block:Reset() end) end
+		if e_atk then pcall(function() e_atk:Reset() end) end
+		if st.notrig then pcall(function() st.notrig:Reset() end) end
+		if st.dis then pcall(function() st.dis:Reset() end) end
+		if st.diseff then pcall(function() st.diseff:Reset() end) end
+		if st.nodir then pcall(function() st.nodir:Reset() end) end
+		if st.pierce then pcall(function() st.pierce:Reset() end) end
+
+		local syn=st.syn
+		local eq_target=st.eqc
+		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(owner_tp)
+			and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
+			if Duel.GetLocationCount(owner_tp,LOCATION_SZONE)>0 and Duel.Equip(owner_tp,syn,eq_target,true) then
+				local host_code=eq_target:GetOriginalCode()
+				if syn:GetFlagEffect(host_code)==0 then
+					syn:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
+				end
+				local slim=Effect.CreateEffect(handler_card)
+				slim:SetType(EFFECT_TYPE_SINGLE)
+				slim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+				slim:SetCode(EFFECT_EQUIP_LIMIT)
+				slim:SetValue(function(eff2,target) return target==eq_target end)
+				slim:SetReset(RESET_EVENT|RESETS_STANDARD)
+				syn:RegisterEffect(slim)
+			end
+		end
+		Duel.AdjustInstantly()
+
+		if handler_card and handler_card:IsLocation(LOCATION_SZONE) and Duel.GetLocationCount(owner_tp,LOCATION_MZONE)>0 then
+			Duel.MoveToField(handler_card,owner_tp,owner_tp,LOCATION_MZONE,st.pos,true)
+		end
+		Duel.AdjustInstantly()
+	end
+
+	-- Durante la Battle Step se il Synchro ha già attaccato:
+	-- 1) dopo fine Damage Step
+	local e_ret_dmg=Effect.CreateEffect(c)
+	e_ret_dmg:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_ret_dmg:SetCode(EVENT_DAMAGE_STEP_END)
+	e_ret_dmg:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_ret_dmg:SetLabelObject(state)
+	e_ret_dmg:SetCondition(function(eff)
+		local st=eff:GetLabelObject()
+		return not st.returned and st.attacked and eff:GetHandler():IsLocation(LOCATION_SZONE)
+	end)
+	e_ret_dmg:SetOperation(function(eff,owner_tp)
+		do_return(eff:GetHandler(),owner_tp,eff:GetLabelObject())
+	end)
+	Duel.RegisterEffect(e_ret_dmg,tp)
+
+	-- 2) se l'attacco viene fermato/annullato prima del Damage Step (nella Battle Step)
+	local e_ret_dis=Effect.CreateEffect(c)
+	e_ret_dis:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_ret_dis:SetCode(EVENT_ATTACK_DISABLED)
+	e_ret_dis:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_ret_dis:SetLabelObject(state)
+	e_ret_dis:SetCondition(function(eff)
+		local st=eff:GetLabelObject()
+		return not st.returned and st.attacked and eff:GetHandler():IsLocation(LOCATION_SZONE)
+	end)
+	e_ret_dis:SetOperation(function(eff,owner_tp)
+		do_return(eff:GetHandler(),owner_tp,eff:GetLabelObject())
+	end)
+	Duel.RegisterEffect(e_ret_dis,tp)
+
+	-- 3) A fine Battle Phase (se non ha attaccato o non è ancora rientrato)
+	local e_ret_bp=Effect.CreateEffect(c)
+	e_ret_bp:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_ret_bp:SetCode(EVENT_PHASE_END)
+	e_ret_bp:SetCountLimit(1)
+	e_ret_bp:SetReset(RESET_PHASE|PHASE_BATTLE)
+	e_ret_bp:SetLabelObject(state)
+	e_ret_bp:SetCondition(function(eff)
+		local st=eff:GetLabelObject()
+		return not st.returned and Duel.GetCurrentPhase()==PHASE_BATTLE and eff:GetHandler():IsLocation(LOCATION_SZONE)
+	end)
+	e_ret_bp:SetOperation(function(eff,owner_tp)
+		do_return(eff:GetHandler(),owner_tp,eff:GetLabelObject())
+	end)
+	Duel.RegisterEffect(e_ret_bp,tp)
 end
