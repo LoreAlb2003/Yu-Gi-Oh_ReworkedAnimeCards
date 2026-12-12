@@ -85,14 +85,17 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local g=Duel.SelectTarget(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
 end
-local function MarkMeklordEquip(tc)
-	if tc and tc:GetFlagEffect(id)==0 then
-		tc:RegisterFlagEffect(id,RESET_EVENT|RESETS_STANDARD,0,1)
+local function MarkMeklordEquip(tc, host)
+	if not tc or not host then return end
+	local code=host:GetOriginalCode()
+	if tc:GetFlagEffect(code)==0 then
+		tc:RegisterFlagEffect(code,RESET_EVENT|RESETS_STANDARD,0,1)
 	end
 end
+
 function s.equipop(c,e,tp,tc)
 	if c:EquipByEffectAndLimitRegister(e,tp,tc) then
-		MarkMeklordEquip(tc)
+		MarkMeklordEquip(tc, c)
 		Duel.AdjustInstantly(c)
 	end
 end
@@ -105,7 +108,7 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 end
 function s.eqatkfilter(tc,eq_host)
 	return tc:IsFaceup() and tc:IsLocation(LOCATION_SZONE) and tc:GetEquipTarget()==eq_host
-		and tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetFlagEffect(id)>0
+		and tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetFlagEffect(eq_host:GetOriginalCode())>0
 end
 function s.eqatkval(e,c)
 	local tp=c:GetControler()
@@ -126,7 +129,7 @@ function s.eqtrackop(e,tp,eg,ep,ev,re,r,rp)
 	if not rc or type(rc.IsSetCard)~="function" or not rc:IsSetCard(0x13) then return end
 	for tc in aux.Next(eg) do
 		if tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetEquipTarget()==c then
-			MarkMeklordEquip(tc)
+			MarkMeklordEquip(tc, c)
 		end
 	end
 end

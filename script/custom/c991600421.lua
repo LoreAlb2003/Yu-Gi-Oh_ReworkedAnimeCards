@@ -165,6 +165,10 @@ function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 		if diseff then pcall(function() diseff:Reset() end) end
 		if syn and syn:IsLocation(LOCATION_MZONE) and syn:IsControler(tp) and eq_target and eq_target:IsLocation(LOCATION_MZONE) and eq_target:IsFaceup() then
 			if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.Equip(tp,syn,eq_target,true) then
+				local host_code=eq_target:GetOriginalCode()
+				if syn:GetFlagEffect(host_code)==0 then
+					syn:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
+				end
 				local slim=Effect.CreateEffect(guard)
 				slim:SetType(EFFECT_TYPE_SINGLE)
 				slim:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
