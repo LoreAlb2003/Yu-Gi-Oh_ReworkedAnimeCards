@@ -105,7 +105,7 @@ function s.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	if not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),tp,LOCATION_MZONE,0,1,nil) then return false end
 	for tc in aux.Next(eg) do
 		if s.bdfilter(tc,tp) then
-			local bc=tc:GetBattleEntity() or tc:GetReasonCard()
+			local bc=tc:GetReasonCard()
 			if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
 				return true
 			end
@@ -119,7 +119,7 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
 		if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return false end
 		for tc in aux.Next(eg) do
 			if s.bdfilter(tc,tp) and tc:IsCanBeEffectTarget(e) then
-				local bc=tc:GetBattleEntity() or tc:GetReasonCard()
+				local bc=tc:GetReasonCard()
 				if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
 					return true
 				end
@@ -130,7 +130,7 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local g=Group.CreateGroup()
 	for tc in aux.Next(eg) do
 		if s.bdfilter(tc,tp) and tc:IsCanBeEffectTarget(e) then
-			local bc=tc:GetBattleEntity() or tc:GetReasonCard()
+			local bc=tc:GetReasonCard()
 			if bc and bc:IsControler(tp) and bc:IsFaceup() and bc:IsInfinity() then
 				g:AddCard(tc)
 			end
