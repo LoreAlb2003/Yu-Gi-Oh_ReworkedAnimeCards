@@ -499,7 +499,7 @@ end
 function s.cacon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
 	local d=Duel.GetAttackTarget()
-	return d and d:IsPreviousPosition(POS_DEFENSE) and a:IsControler(tp) and a:IsInfinity() and a:CanChainAttack()
+	return d and d:IsDefensePos() and a:IsControler(tp) and a:IsInfinity() and a:CanChainAttack()
 end
 function s.caop(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=Duel.GetAttacker()
