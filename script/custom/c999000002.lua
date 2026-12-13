@@ -31,8 +31,14 @@ function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(0)
 end
 function s.spfilter(c,e,tp)
-	return c:IsCode(998000312) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+	local code_ok=c:IsCode(998000312)
+	local sp_ok=c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+	if code_ok then
+		Debug.Message("100000440 found 100000048 in loc:"..tostring(c:GetLocation()).." sp_ok:"..tostring(sp_ok))
+	end
+	return code_ok and sp_ok
 end
+
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	if chk==0 then
@@ -41,8 +47,9 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 		else
 			if ft<=0 then return false end
 		end
+		local g=Duel.GetMatchingGroup(Card.IsCode,tp,0x13,0,nil,998000312)
 		local can_sp=Duel.IsExistingMatchingCard(aux.NecroValleyFilter(s.spfilter),tp,0x13,0,1,nil,e,tp)
-		Debug.Message("100000440 target chk0 -> can_sp:"..tostring(can_sp))
+		Debug.Message("100000440 target -> total_100000048_in_0x13:"..tostring(#g).." can_sp:"..tostring(can_sp))
 		return can_sp
 	end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,0x13)
