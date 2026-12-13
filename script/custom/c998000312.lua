@@ -91,10 +91,23 @@ function s.initial_effect(c)
 	e_eqimm:SetCondition(s.eqimmcon)
 	e_eqimm:SetValue(s.eqimmval)
 	c:RegisterEffect(e_eqimm)
+	-- Traccia i mostri che erano in Posizione di Difesa quando vengono scelti come bersaglio di un attacco
+	local e_def=Effect.CreateEffect(c)
+	e_def:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_def:SetCode(EVENT_ATTACK_ANNOUNCE)
+	e_def:SetRange(LOCATION_MZONE)
+	e_def:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
+		local d=Duel.GetAttackTarget()
+		if d and d:IsLocation(LOCATION_MZONE) and d:IsDefensePos() then
+			d:RegisterFlagEffect(id+100,RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END,0,1)
+		end
+	end)
+	c:RegisterEffect(e_def)
 	--chain attack
 	local e5=Effect.CreateEffect(c)
 	e5:SetDescription(aux.Stringid(id,3))
 	e5:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
+	e5:SetProperty(EFFECT_FLAG_DELAY)
 	e5:SetCode(EVENT_DAMAGE_STEP_END)
 	e5:SetRange(LOCATION_MZONE)
 	e5:SetCountLimit(1)
@@ -498,7 +511,11 @@ end
 function s.cacon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
 	local d=Duel.GetAttackTarget()
-	return d and d:IsPreviousPosition(POS_DEFENSE) and a:IsControler(tp) and a:IsInfinity() and a:CanChainAttack()
+	if not a or not d then return false end
+	return d:GetFlagEffect(id+100)>0
+		and a:IsControler(tp)
+		and a:IsInfinity()
+		and a:CanChainAttack()
 end
 function s.caop(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=Duel.GetAttacker()
