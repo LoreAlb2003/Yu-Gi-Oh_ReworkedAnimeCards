@@ -19,6 +19,15 @@ function s.initial_effect(c)
 	e1:SetCode(EFFECT_SELF_DESTROY)
 	e1:SetCondition(s.sdcon)
 	c:RegisterEffect(e1)
+	--Blocca Evocazione Normale di altri "Attacco" se ne controlli già 1
+	local e_ns=Effect.CreateEffect(c)
+	e_ns:SetType(EFFECT_TYPE_FIELD)
+	e_ns:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e_ns:SetCode(EFFECT_CANNOT_SUMMON)
+	e_ns:SetRange(LOCATION_MZONE)
+	e_ns:SetTargetRange(1,0)
+	e_ns:SetTarget(s.nslimit)
+	c:RegisterEffect(e_ns)
 	--Puoi controllare solo 1 mostro "Meklord" con "Attack" nel nome: distruggi quelli in eccesso
 	local e_ex=Effect.CreateEffect(c)
 	e_ex:SetType(EFFECT_TYPE_SINGLE)
@@ -64,30 +73,23 @@ function s.initial_effect(c)
 end
 s.listed_series={0x13,0x562}
 
-function s.eqimmcon(e)
-	local c=e:GetHandler()
-	return c:IsLocation(LOCATION_SZONE) and c:GetEquipTarget()~=nil
-end
-
-function s.eqimmval(e,te)
-	return te:GetOwner()~=e:GetHandler()
-end
-
 function s.sdcon(e)
 	return not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),0,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
 
-function s.exfilter(c)
-	if not c:IsFaceup() or not c:IsSetCard(0x13) then return false end
-	if c:GetOriginalCode()==id then return true end
-	return false
+function s.uqfilter(c)
+	return c:IsSetCard(0x13) and c:IsSetCard(0x507)
+end
+
+function s.nslimit(e,c,tp)
+	return s.uqfilter(c) and Duel.IsExistingMatchingCard(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,1,nil)
 end
 
 function s.excon(e)
 	local c=e:GetHandler()
-	if not s.exfilter(c) then return false end
+	if not c:IsFaceup() or not s.uqfilter(c) then return false end
 	local tp=c:GetControler()
-	local g=Duel.GetMatchingGroup(s.exfilter,tp,LOCATION_MZONE,0,nil)
+	local g=Duel.GetMatchingGroup(aux.FaceupFilter(s.uqfilter),tp,LOCATION_MZONE,0,nil)
 	if #g<=1 then return false end
 	local my_fid=c:GetFieldID()
 	for tc in aux.Next(g) do
@@ -420,4 +422,13 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		do_return(eff:GetHandler(),etp,eff:GetLabelObject())
 	end)
 	Duel.RegisterEffect(e_ret_bp,tp)
+end
+
+function s.eqimmcon(e)
+	local c=e:GetHandler()
+	return c:IsLocation(LOCATION_SZONE) and c:GetEquipTarget()~=nil
+end
+
+function s.eqimmval(e,te)
+	return te:GetOwner()~=e:GetHandler()
 end
