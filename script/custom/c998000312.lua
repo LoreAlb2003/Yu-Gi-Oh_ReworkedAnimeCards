@@ -344,7 +344,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- Segnale per sospendere temporaneamente il divieto d'attacco dell'Imperatore sugli altri mostri
 	local e_flag=Effect.CreateEffect(c)
 	e_flag:SetType(EFFECT_TYPE_FIELD)
-	e_flag:SetCode(991600420))
+	e_flag:SetCode(991600420)
 	e_flag:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	e_flag:SetTargetRange(1,0)
 	e_flag:SetReset(RESET_PHASE|PHASE_BATTLE)
