@@ -49,7 +49,7 @@ function s.initial_effect(c)
 	e_ns:SetTargetRange(1,0)
 	e_ns:SetTarget(s.nslimit)
 	c:RegisterEffect(e_ns)
-	--Puoi controllare solo 1 mostro "Meklord" con "Attack" nel nome: distruggi quelli in eccesso
+	--Se controlli più di 1 mostro "Meklord" "Attacco", distruggi quelli in eccesso
 	local e_ex=Effect.CreateEffect(c)
 	e_ex:SetType(EFFECT_TYPE_SINGLE)
 	e_ex:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -78,9 +78,9 @@ function s.initial_effect(c)
 	e4:SetHintTiming(TIMING_BATTLE_PHASE)
 	e4:SetRange(LOCATION_MZONE)
 	e4:SetCountLimit(1,0,EFFECT_COUNT_CODE_CHAIN)
-	e4:SetCondition(s.spcon)
-	e4:SetTarget(s.sptg)
-	e4:SetOperation(s.spop)
+	e4:SetCondition(s.cbcon)
+	e4:SetTarget(s.cbtg)
+	e4:SetOperation(s.cbop)
 	c:RegisterEffect(e4)
 	--While this card is an Equip Card, it is unaffected by card effects, except its own
 	local e_eqimm=Effect.CreateEffect(c)
@@ -227,7 +227,7 @@ function s.eqsynchrofilter(c,tp)
 	return eqc and eqc:IsFaceup() and eqc:IsLocation(LOCATION_MZONE) and eqc:IsControler(tp) and eqc:IsInfinity()
 end
 
-function s.spcon(e,tp,eg,ep,ev,re,r,rp)
+function s.cbcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
 	if not Duel.IsTurnPlayer(tp) or not Duel.IsBattlePhase() then return false end
@@ -237,7 +237,7 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
 end
 
-function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
+function s.cbtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then
 		local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
@@ -253,7 +253,7 @@ function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
 
-function s.spop(e,tp,eg,ep,ev,re,r,rp)
+function s.cbop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local sc=Duel.GetFirstTarget()
 	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) or not c:IsRelateToEffect(e) then return end
