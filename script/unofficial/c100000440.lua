@@ -2,6 +2,7 @@
 --Wise A3
 local s,id=GetID()
 function s.initial_effect(c)
+	Debug.Message("100000440 init")
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
