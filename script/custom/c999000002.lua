@@ -2,6 +2,7 @@
 --Grand A3
 local s,id=GetID()
 function s.initial_effect(c)
+	Debug.Message("100000440 init")
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -20,10 +21,15 @@ end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(1)
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	if chk==0 then return ft>-1 and Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_MZONE,0,1,nil,ft) end
+	local has_cost=Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_MZONE,0,1,nil,ft)
+	if chk==0 then
+		Debug.Message("100000440 chk0 -> ft:"..tostring(ft).." has_cost:"..tostring(has_cost))
+		return ft>-1 and has_cost
+	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
 	local g=Duel.SelectMatchingCard(tp,s.costfilter,tp,LOCATION_MZONE,0,1,1,nil,ft)
 	Duel.SendtoGrave(g,REASON_COST)
+	e:SetLabel(0)
 end
 function s.spfilter(c,e,tp)
 	return c:IsCode(998000312) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
