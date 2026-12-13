@@ -52,8 +52,26 @@ function s.initial_effect(c)
 	e3:SetTarget(s.sptg)
 	e3:SetOperation(s.spop)
 	c:RegisterEffect(e3)
+	--While this card is an Equip Card, it is unaffected by card effects, except its own
+	local e_eqimm=Effect.CreateEffect(c)
+	e_eqimm:SetType(EFFECT_TYPE_SINGLE)
+	e_eqimm:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e_eqimm:SetRange(LOCATION_SZONE)
+	e_eqimm:SetCode(EFFECT_IMMUNE_EFFECT)
+	e_eqimm:SetCondition(s.eqimmcon)
+	e_eqimm:SetValue(s.eqimmval)
+	c:RegisterEffect(e_eqimm)
 end
 s.listed_series={0x13,0x562}
+
+function s.eqimmcon(e)
+	local c=e:GetHandler()
+	return c:IsLocation(LOCATION_SZONE) and c:GetEquipTarget()~=nil
+end
+
+function s.eqimmval(e,te)
+	return te:GetOwner()~=e:GetHandler()
+end
 
 function s.sdcon(e)
 	return not Duel.IsExistingMatchingCard(aux.FaceupFilter(Card.IsInfinity),0,LOCATION_MZONE,LOCATION_MZONE,1,nil)
@@ -148,6 +166,8 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return false end
 	if not Duel.IsTurnPlayer(tp) or not Duel.IsBattlePhase() then return false end
+	if Duel.GetCurrentChain()~=0 then return false end
+	if Duel.GetAttacker()~=nil or Duel.GetAttackTarget()~=nil then return false end
 	if Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)==0 then return false end
 	return Duel.IsExistingMatchingCard(s.eqsynchrofilter,tp,LOCATION_SZONE,0,1,nil,tp)
 end
