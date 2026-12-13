@@ -97,8 +97,12 @@ function s.has_carrier_con(e)
 end
 function s.self_sp_limit(e,sc,sump,sumtype,sumpos,targetp,se)
 	if sc~=e:GetHandler() then return false end
-	-- Consenti solo se proviene dalla procedura intrinseca (EFFECT_SPSUMMON_PROC) di questa carta
+	-- Consenti se proviene dalla procedura intrinseca (EFFECT_SPSUMMON_PROC) di questa carta
 	if se and se:GetCode()==EFFECT_SPSUMMON_PROC and se:GetHandler()==sc then
+		return false
+	end
+	-- Consenti se evocata tramite l'effetto di Sky C3
+	if se and se:GetHandler():IsCode(999000004) then
 		return false
 	end
 	return true
