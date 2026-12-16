@@ -1,4 +1,4 @@
---ＳｐSilent Burn
+--Speed Spell - Silent Burn (TCG adaptation)
 local s,id=GetID()
 function s.initial_effect(c)
 	--Activate
@@ -12,9 +12,14 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
+s.listed_series={0x500}
+function s.spfilter(c)
+	return c:IsSetCard(0x500)
+end
 function s.con(e,tp,eg,ep,ev,re,r,rp)
-	local tc=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
-	return tc and tc:GetCounter(0x91)>3 and (Duel.GetTurnPlayer()~=tp or Duel.GetCurrentPhase()>PHASE_BATTLE)
+	local base_turn=4
+	local gy_count=Duel.GetMatchingGroupCount(s.spfilter,tp,LOCATION_GRAVE,0,nil)
+	return Duel.GetTurnCount()>=(base_turn+gy_count) and Duel.GetTurnPlayer()==tp and Duel.GetCurrentPhase()>PHASE_BATTLE
 end
 function s.filter(c)
 	return c:GetAttackAnnouncedCount()<=0
