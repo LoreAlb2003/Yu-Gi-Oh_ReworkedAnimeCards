@@ -13,10 +13,12 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
+s.listed_series={0x500}
 function s.spfilter(c)
 	return c:IsSetCard(0x500)
 end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
+	if Duel.HasFlagEffect(tp,id) then return false end
 	local base_turn=4 -- valore "N" indicato sulla carta
 	local gy_count=Duel.GetMatchingGroupCount(s.spfilter,tp,LOCATION_GRAVE,0,nil)
 	return Duel.GetTurnCount()>=(base_turn+gy_count)
@@ -27,6 +29,7 @@ end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_HAND,0,1,nil) end
+	Duel.RegisterFlagEffect(tp,id,RESET_CHAIN,EFFECT_FLAG_OATH,1)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
 	local g=Duel.SelectMatchingCard(tp,s.costfilter,tp,LOCATION_HAND,0,1,1,nil)
 	Duel.SendtoGrave(g,REASON_COST)
