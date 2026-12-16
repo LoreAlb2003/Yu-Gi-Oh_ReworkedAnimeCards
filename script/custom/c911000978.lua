@@ -1,5 +1,4 @@
---Ｓｐ－テイク・オーバー
---Speed Spell - Takeover
+--Speed Spell - Takeover (TCG adaptation)
 local s,id=GetID()
 function s.initial_effect(c)
 	--Activate
@@ -13,9 +12,14 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
+s.listed_series={0x500}
+function s.spfilter(c)
+	return c:IsSetCard(0x500)
+end
 function s.con(e,tp,eg,ep,ev,re,r,rp)
-	local tc=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
-	return tc and tc:GetCounter(0x91)>3
+	local base_turn=4
+	local gy_count=Duel.GetMatchingGroupCount(s.spfilter,tp,LOCATION_GRAVE,0,nil)
+	return Duel.GetTurnCount()>=(base_turn+gy_count)
 end
 function s.filter(c)
 	return c:IsFaceup() and c:HasCounters() and c:IsDestructable()
@@ -33,12 +37,12 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 	local g=Duel.SelectTarget(tp,s.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
-	Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,s.countcounters(g:GetFirst())*100)
+	Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,s.countcounters(g:GetFirst())*50)
 end
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	if not tc or tc:IsFacedown() or not tc:IsRelateToEffect(e) then return end
-	local lp=s.countcounters(tc)*100
+	local lp=s.countcounters(tc)*50
 	if Duel.Destroy(tc,REASON_EFFECT)>0 then
 		Duel.Recover(tp,lp,REASON_EFFECT)
 	end
