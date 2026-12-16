@@ -91,7 +91,7 @@ function s.initial_effect(c)
 	e_eqimm:SetCondition(s.eqimmcon)
 	e_eqimm:SetValue(s.eqimmval)
 	c:RegisterEffect(e_eqimm)
-	-- Traccia i mostri che erano in Posizione di Difesa quando vengono scelti come bersaglio di un attacco
+	-- Traccia se il bersaglio dell'attacco era in Posizione di Difesa all'annuncio dell'attacco
 	local e_def=Effect.CreateEffect(c)
 	e_def:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e_def:SetCode(EVENT_ATTACK_ANNOUNCE)
@@ -99,7 +99,9 @@ function s.initial_effect(c)
 	e_def:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
 		local d=Duel.GetAttackTarget()
 		if d and d:IsLocation(LOCATION_MZONE) and d:IsDefensePos() then
-			d:RegisterFlagEffect(id+100,RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END,0,1)
+			e:SetLabel(1)
+		else
+			e:SetLabel(0)
 		end
 	end)
 	c:RegisterEffect(e_def)
@@ -111,6 +113,7 @@ function s.initial_effect(c)
 	e5:SetCode(EVENT_DAMAGE_STEP_END)
 	e5:SetRange(LOCATION_MZONE)
 	e5:SetCountLimit(1)
+	e5:SetLabelObject(e_def)
 	e5:SetCondition(s.cacon)
 	e5:SetOperation(s.caop)
 	c:RegisterEffect(e5)
@@ -514,13 +517,13 @@ end
 
 function s.cacon(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
-	local d=Duel.GetAttackTarget()
-	if not a or not d then return false end
-	return d:GetFlagEffect(id+100)>0
-		and a:IsControler(tp)
+	local def_tracker=e:GetLabelObject()
+	if not a or not def_tracker or def_tracker:GetLabel()~=1 then return false end
+	return a:IsControler(tp)
 		and a:IsInfinity()
 		and a:CanChainAttack()
 end
+
 function s.caop(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=Duel.GetAttacker()
 	if tc and tc:IsFaceup() and tc:IsRelateToBattle() and tc:CanChainAttack() then
