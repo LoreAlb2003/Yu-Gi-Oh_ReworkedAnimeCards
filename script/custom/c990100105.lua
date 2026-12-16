@@ -13,8 +13,13 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
+function s.spfilter(c)
+	return c:IsSetCard(0x500)
+end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetTurnCount()>=4
+	local base_turn=4 -- valore "N" indicato sulla carta
+	local gy_count=Duel.GetMatchingGroupCount(s.spfilter,tp,LOCATION_GRAVE,0,nil)
+	return Duel.GetTurnCount()>=(base_turn+gy_count)
 end
 function s.costfilter(c)
 	return c:IsAbleToGraveAsCost()
