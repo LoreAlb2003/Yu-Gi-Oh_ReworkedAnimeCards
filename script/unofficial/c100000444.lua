@@ -1,9 +1,7 @@
---Ａキャノン
---Attack Cannon
+--Ａキャノン (TEST DIAGNOSTICO TEMPORANEO)
 Duel.LoadScript("c420.lua")
 local s,id=GetID()
 function s.initial_effect(c)
-	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -16,27 +14,14 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
-s.listed_series={0x13,0x507}
-local function is_meklord_emperor(c)
-	if not c then return false end
-	if SET_MEKLORD_EMPEROR and c:IsSetCard(SET_MEKLORD_EMPEROR) then
-		return true
-	end
-	return c:IsSetCard(0x13) and c.IsInfinity and c:IsInfinity()
-end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetCurrentPhase()~=PHASE_BATTLE then return false end
 	local a=Duel.GetAttacker()
 	local at=Duel.GetAttackTarget()
-	if not a or not at then return false end
-	return a:IsControler(tp) and a:IsFaceup() and is_meklord_emperor(a)
-		and not a:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
-		and at:IsControler(1-tp) and at:IsLocation(LOCATION_MZONE) and at:IsMonster()
-		and not at:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
+	return a~=nil and at~=nil and a:IsControler(tp)
 end
 function s.cfilter(c)
-	return c:IsFaceup() and c:IsSetCard(0x507)
-		and c:IsAbleToGraveAsCost() and not c:IsStatus(STATUS_BATTLE_DESTROYED)
+	return c:IsFaceup() and c:IsSetCard(0x507) and c:IsAbleToGraveAsCost()
 end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil) end
@@ -46,7 +31,13 @@ function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsMonster() end
-	if chk==0 then return Duel.IsExistingTarget(Card.IsMonster,tp,0,LOCATION_MZONE,1,nil) end
+	if chk==0 then
+		if Duel.IsExistingTarget(Card.IsMonster,tp,0,LOCATION_MZONE,1,nil) then
+			Duel.Recover(tp,1,REASON_EFFECT)
+			return true
+		end
+		return false
+	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 	local g=Duel.SelectTarget(tp,Card.IsMonster,tp,0,LOCATION_MZONE,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
