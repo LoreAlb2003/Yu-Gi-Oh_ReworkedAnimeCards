@@ -44,9 +44,9 @@ function s.is_infinity_monster(c)
 end
 function s.eq_filter(c,tp)
 	local ec=c:GetEquipTarget()
-	return c:IsMonster()
-		and (c:IsType(TYPE_SYNCHRO) or c:IsOriginalType(TYPE_SYNCHRO))
-		and ec and ec:IsControler(tp) and s.is_infinity_monster(ec)
+	if not ec or not c:IsControler(tp) then return false end
+	if not (c:IsType(TYPE_SYNCHRO) or c:IsOriginalType(TYPE_SYNCHRO)) then return false end
+	return ec:IsFaceup() and ec:IsLocation(LOCATION_MZONE) and ec:IsControler(tp) and ec:IsInfinity()
 end
 function s.check_eq(e,tp,eg,ep,ev,re,r,rp)
 	for p=0,1 do
