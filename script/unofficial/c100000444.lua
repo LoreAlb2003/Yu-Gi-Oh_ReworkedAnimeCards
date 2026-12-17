@@ -1,5 +1,6 @@
 --Ａキャノン
 --Attack Cannon
+Duel.LoadScript("c420.lua")
 local s,id=GetID()
 function s.initial_effect(c)
 	--Activate
@@ -15,17 +16,24 @@ function s.initial_effect(c)
 	c:RegisterEffect(e1)
 end
 s.listed_series={0x13,0x507}
+local function is_meklord_emperor(c)
+	if not c then return false end
+	if SET_MEKLORD_EMPEROR and c:IsSetCard(SET_MEKLORD_EMPEROR) then
+		return true
+	end
+	return c:IsSetCard(0x13) and c.IsInfinity and c:IsInfinity()
+end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
 	local at=Duel.GetAttackTarget()
 	if not a or not at then return false end
-	return a:IsControler(tp) and a:IsFaceup() and a:IsSetCard(SET_MEKLORD_EMPEROR)
+	return a:IsControler(tp) and a:IsFaceup() and is_meklord_emperor(a)
 		and not a:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
-		and at:IsControler(1-tp) and at:IsLocation(LOCATION_MZONE) and at:IsMonster() and at:IsRelateToBattle()
+		and at:IsControler(1-tp) and at:IsLocation(LOCATION_MZONE) and at:IsMonster()
 		and not at:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
 end
 function s.cfilter(c)
-	return c:IsFaceup() and c:IsSetCard(0x13) and c:IsSetCard(0x507)
+	return c:IsFaceup() and c:IsSetCard(0x507)
 		and c:IsAbleToGraveAsCost() and not c:IsStatus(STATUS_BATTLE_DESTROYED)
 end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
