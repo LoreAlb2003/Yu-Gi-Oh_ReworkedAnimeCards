@@ -147,6 +147,10 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local eqtg=Duel.SelectMatchingCard(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil):GetFirst()
 	if not eqtg then return end
 	if Duel.Equip(tp,eqtg,eqc) then
+		local host_code=eqc:GetOriginalCode()
+		if eqtg:GetFlagEffect(host_code)==0 then
+			eqtg:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
+		end
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_EQUIP_LIMIT)

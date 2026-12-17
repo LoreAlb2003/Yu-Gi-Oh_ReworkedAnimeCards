@@ -74,7 +74,6 @@ function s.effval(e,re)
 end
 function s.ancon(e)
 	return not Duel.IsPlayerAffectedByEffect(e:GetHandlerPlayer(),991600420)
-			or Duel.IsPlayerAffectedByEffect(e:GetHandlerPlayer(),920000085)
 end
 function s.antarget(e,c)
 	return c~=e:GetHandler()

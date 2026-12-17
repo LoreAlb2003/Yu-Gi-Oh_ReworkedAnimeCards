@@ -126,6 +126,10 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then break end
 		if Duel.Equip(tp,eq,tg,true) then
 			equipped_any=true
+			local host_code=tg:GetOriginalCode()
+			if eq:GetFlagEffect(host_code)==0 then
+				eq:RegisterFlagEffect(host_code,RESET_EVENT|RESETS_STANDARD,0,1)
+			end
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
