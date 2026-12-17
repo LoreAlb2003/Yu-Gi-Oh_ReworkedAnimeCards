@@ -26,11 +26,28 @@ end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	local a=Duel.GetAttacker()
 	local at=Duel.GetAttackTarget()
-	if not a or not at then return false end
-	return a:IsControler(tp) and a:IsFaceup() and is_meklord_emperor(a)
-		and not a:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
-		and at:IsControler(1-tp) and at:IsLocation(LOCATION_MZONE) and at:IsMonster()
-		and not at:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
+	if not a then
+		Debug.Message("[AttackCannon] cond: attacker nil")
+		return false
+	end
+	if not at then
+		Debug.Message("[AttackCannon] cond: attack target nil")
+		return false
+	end
+	local c_a_ctrl=a:IsControler(tp)
+	local c_a_face=a:IsFaceup()
+	local c_a_emp=is_meklord_emperor(a)
+	local c_a_st=not a:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
+	local c_at_ctrl=at:IsControler(1-tp)
+	local c_at_loc=at:IsLocation(LOCATION_MZONE)
+	local c_at_mon=at:IsMonster()
+	local c_at_st=not at:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
+	Debug.Message(string.format(
+		"[AttackCannon] cond -> a_ctrl:%s a_face:%s a_emp:%s a_st:%s | at_ctrl:%s at_loc:%s at_mon:%s at_st:%s",
+		tostring(c_a_ctrl),tostring(c_a_face),tostring(c_a_emp),tostring(c_a_st),
+		tostring(c_at_ctrl),tostring(c_at_loc),tostring(c_at_mon),tostring(c_at_st)
+	))
+	return c_a_ctrl and c_a_face and c_a_emp and c_a_st and c_at_ctrl and c_at_loc and c_at_mon and c_at_st
 end
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x507)
