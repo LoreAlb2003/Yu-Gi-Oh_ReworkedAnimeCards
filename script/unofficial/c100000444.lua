@@ -6,7 +6,8 @@ function s.initial_effect(c)
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
-	e1:SetCode(EVENT_PHASE|PHASE_BATTLE)
+	e1:SetCode(EVENT_FREE_CHAIN)
+	e1:SetHintTiming(0,TIMING_BATTLE_END)
 	e1:SetProperty(EFFECT_FLAG_CARD_TARGET)
 	e1:SetCondition(s.condition)
 	e1:SetCost(s.cost)
@@ -51,15 +52,14 @@ function s.atk_check(e,tp,eg,ep,ev,re,r,rp)
 end
 function s.has_valid_target_on_field(tp)
 	for tc,_ in pairs(s.valid_atk[tp]) do
-		if tc and tc:IsLocation(LOCATION_MZONE) and tc:IsControler(1-tp) and tc:IsMonster()
-			and not tc:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED) then
+		if tc and tc:IsLocation(LOCATION_MZONE) and tc:IsControler(1-tp) and tc:IsMonster() then
 			return true
 		end
 	end
 	return false
 end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	return s.has_valid_target_on_field(tp)
+	return Duel.GetCurrentPhase()==PHASE_BATTLE and s.has_valid_target_on_field(tp)
 end
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x13) and c:IsSetCard(0x507)
