@@ -1,4 +1,4 @@
---Ａキャノン (DEBUG BITMASK SICURO)
+--Ａキャノン (DEBUG CON Debug.Message)
 local s,id=GetID()
 function s.initial_effect(c)
 	local e1=Effect.CreateEffect(c)
@@ -46,7 +46,7 @@ function s.atk_check(e,tp,eg,ep,ev,re,r,rp)
 	local atk_tp=a:GetControler()
 	if at:IsControler(1-atk_tp) then
 		s.valid_atk[atk_tp][at]=true
-		Duel.Recover(atk_tp,10,REASON_EFFECT) -- +10 LP: attacco registrato
+		Debug.Message("[100000444] atk_check OK tp="..tostring(atk_tp))
 	end
 end
 function s.has_valid_target_on_field(tp)
@@ -58,8 +58,10 @@ function s.has_valid_target_on_field(tp)
 	return false
 end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- NIENTE Duel.Recover qui: Action is not allowed here
-	return Duel.GetCurrentPhase()==PHASE_BATTLE and s.has_valid_target_on_field(tp)
+	local ph=(Duel.GetCurrentPhase()==PHASE_BATTLE)
+	local tgt=s.has_valid_target_on_field(tp)
+	Debug.Message("[100000444] condition -> phase_battle="..tostring(ph).." has_target="..tostring(tgt))
+	return ph and tgt
 end
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x13) and c:IsSetCard(0x507)
@@ -68,7 +70,7 @@ end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		local ok=Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil)
-		if ok then Duel.Recover(tp,2,REASON_EFFECT) end -- +2 LP: cost ok
+		Debug.Message("[100000444] cost chk==0 -> "..tostring(ok))
 		return ok
 	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
@@ -79,7 +81,7 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsMonster() end
 	if chk==0 then
 		local ok=Duel.IsExistingTarget(Card.IsMonster,tp,0,LOCATION_MZONE,1,nil)
-		if ok then Duel.Recover(tp,4,REASON_EFFECT) end -- +4 LP: target ok
+		Debug.Message("[100000444] target chk==0 -> "..tostring(ok))
 		return ok
 	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
