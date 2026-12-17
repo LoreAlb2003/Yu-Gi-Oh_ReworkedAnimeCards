@@ -1,8 +1,6 @@
---Ａキャノン
---Attack Cannon
+--Ａキャノン (DEBUG VISIVO)
 local s,id=GetID()
 function s.initial_effect(c)
-	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -48,6 +46,7 @@ function s.atk_check(e,tp,eg,ep,ev,re,r,rp)
 	local atk_tp=a:GetControler()
 	if at:IsControler(1-atk_tp) then
 		s.valid_atk[atk_tp][at]=true
+		Duel.Recover(atk_tp,10,REASON_EFFECT) -- DEBUG: +10 LP se registra l'attacco valido
 	end
 end
 function s.has_valid_target_on_field(tp)
@@ -59,21 +58,35 @@ function s.has_valid_target_on_field(tp)
 	return false
 end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetCurrentPhase()==PHASE_BATTLE and s.has_valid_target_on_field(tp)
+	local c1 = (Duel.GetCurrentPhase()==PHASE_BATTLE)
+	local c2 = s.has_valid_target_on_field(tp)
+	if c1 and c2 then
+		Duel.Recover(tp,1,REASON_EFFECT) -- DEBUG: +1 LP se condition è true
+		return true
+	end
+	return false
 end
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x13) and c:IsSetCard(0x507)
 		and c:IsAbleToGraveAsCost() and not c:IsStatus(STATUS_BATTLE_DESTROYED)
 end
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil) end
+	if chk==0 then
+		local ok=Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil)
+		if ok then Duel.Recover(tp,2,REASON_EFFECT) end -- DEBUG: +2 LP se cost è true
+		return ok
+	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
 	local g=Duel.SelectMatchingCard(tp,s.cfilter,tp,LOCATION_MZONE,0,1,1,nil)
 	Duel.SendtoGrave(g,REASON_COST)
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsMonster() end
-	if chk==0 then return Duel.IsExistingTarget(Card.IsMonster,tp,0,LOCATION_MZONE,1,nil) end
+	if chk==0 then
+		local ok=Duel.IsExistingTarget(Card.IsMonster,tp,0,LOCATION_MZONE,1,nil)
+		if ok then Duel.Recover(tp,4,REASON_EFFECT) end -- DEBUG: +4 LP se target è true
+		return ok
+	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 	local g=Duel.SelectTarget(tp,Card.IsMonster,tp,0,LOCATION_MZONE,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
