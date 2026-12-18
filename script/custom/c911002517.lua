@@ -234,7 +234,9 @@ function s.damcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsTurnPlayer(tp)
 end
 function s.dcfilter(c,tp)
-	return c:IsType(TYPE_SYNCHRO) and c:IsControler(tp) and c:IsAbleToGraveAsCost()
+	return (c:IsType(TYPE_SYNCHRO) or c:IsOriginalType(TYPE_SYNCHRO))
+		and c:IsControler(tp)
+		and c:IsAbleToGraveAsCost()
 end
 function s.damcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local eqg=e:GetHandler():GetEquipGroup()
