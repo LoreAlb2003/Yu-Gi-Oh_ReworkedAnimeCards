@@ -1,0 +1,221 @@
+--機皇神マシニクル∞ 
+--Meklord Astro Mekanikle ∞³
+local s,id=GetID()
+function s.initial_effect(c)
+	c:EnableReviveLimit()
+	--Cannot be Normal Summoned/Set
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
+	e0:SetValue(0)
+	c:RegisterEffect(e0)
+	--Special Summon by Tributing "Wise Core", "Sky Core", and "Grand Core" from hand
+	local e1=Effect.CreateEffect(c)
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetCode(EFFECT_SPSUMMON_PROC)
+	e1:SetProperty(EFFECT_FLAG_UNCOPYABLE)
+	e1:SetRange(LOCATION_HAND)
+	e1:SetCondition(s.spcon)
+	e1:SetTarget(s.sptg)
+	e1:SetOperation(s.spop)
+	c:RegisterEffect(e1)
+	--Equip 1 Synchro Monster opponent controls (OPT)
+	local e2=Effect.CreateEffect(c)
+	e2:SetDescription(aux.Stringid(id,0))
+	e2:SetCategory(CATEGORY_EQUIP)
+	e2:SetType(EFFECT_TYPE_IGNITION)
+	e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
+	e2:SetRange(LOCATION_MZONE)
+	e2:SetCountLimit(1)
+	e2:SetTarget(s.eqtg)
+	e2:SetOperation(s.eqop)
+	c:RegisterEffect(e2)
+	aux.AddEREquipLimit(c,nil,s.eqval,s.equipop,e2)
+	--ATK gain from Synchro Monsters equipped by a "Meklord" card
+	local e3=Effect.CreateEffect(c)
+	e3:SetType(EFFECT_TYPE_SINGLE)
+	e3:SetCode(EFFECT_UPDATE_ATTACK)
+	e3:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e3:SetRange(LOCATION_MZONE)
+	e3:SetValue(s.atkval)
+	c:RegisterEffect(e3)
+	--Copy original effect(s) of 1 "Meklord" Top/Attack/Guard/Carrier from hand (Quick Effect, OPT)
+	local e4=Effect.CreateEffect(c)
+	e4:SetDescription(aux.Stringid(id,2))
+	e4:SetType(EFFECT_TYPE_QUICK_O)
+	e4:SetCode(EVENT_FREE_CHAIN)
+	e4:SetRange(LOCATION_MZONE)
+	e4:SetCountLimit(1)
+	e4:SetCost(s.effcost)
+	e4:SetTarget(s.efftg)
+	e4:SetOperation(s.effop)
+	c:RegisterEffect(e4)
+	--Standby Phase: send 1 equipped Synchro Monster you control -> burn original ATK + no BP
+	local e5=Effect.CreateEffect(c)
+	e5:SetDescription(aux.Stringid(id,1))
+	e5:SetCategory(CATEGORY_DAMAGE)
+	e5:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
+	e5:SetCode(EVENT_PHASE|PHASE_STANDBY)
+	e5:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e5:SetRange(LOCATION_MZONE)
+	e5:SetCountLimit(1)
+	e5:SetCondition(s.damcon)
+	e5:SetCost(s.damcost)
+	e5:SetTarget(s.damtg)
+	e5:SetOperation(s.damop)
+	c:RegisterEffect(e5)
+end
+s.listed_series={SET_MEKLORD,0x557,0x507,0x525,0x50d}
+s.CORE_CODES={
+	wise=100000055,  -- Wise Core
+	sky=100000066,   -- Sky Core
+	grand=100000067  -- Grand Core
+}
+
+function s.corefilter(c,code)
+	return c:IsMonster() and code~=0 and c:IsCode(code) and c:IsReleasable()
+end
+function s.spcheck(sg,tp,exg,c)
+	return sg:IsExists(Card.IsCode,1,nil,s.CORE_CODES.wise)
+		and sg:IsExists(Card.IsCode,1,nil,s.CORE_CODES.sky)
+		and sg:IsExists(Card.IsCode,1,nil,s.CORE_CODES.grand)
+end
+function s.spcon(e,c)
+	if c==nil then return true end
+	local tp=e:GetHandlerPlayer()
+	local rg=Duel.GetMatchingGroup(Card.IsMonster,tp,LOCATION_HAND,0,c):Filter(Card.IsReleasable,nil)
+	return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+		and #rg>=3
+		and aux.SelectUnselectGroup(rg,e,tp,3,3,s.spcheck,0)
+end
+function s.sptg(e,tp,eg,ep,ev,re,r,rp,c)
+	local rg=Duel.GetMatchingGroup(Card.IsMonster,tp,LOCATION_HAND,0,c):Filter(Card.IsReleasable,nil)
+	local g=aux.SelectUnselectGroup(rg,e,tp,3,3,s.spcheck,1,tp,HINTMSG_RELEASE,s.spcheck,nil,true)
+	if #g>0 then
+		g:KeepAlive()
+		e:SetLabelObject(g)
+		return true
+	end
+	return false
+end
+function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
+	local g=e:GetLabelObject()
+	if not g then return end
+	Duel.Release(g,REASON_COST)
+	g:DeleteGroup()
+end
+
+function s.eqval(ec,c,tp)
+	return ec:IsType(TYPE_SYNCHRO) and ec:IsControler(1-tp)
+end
+function s.eqfilter(c)
+	return c:IsFaceup() and c:IsType(TYPE_SYNCHRO) and c:IsAbleToChangeControler()
+end
+function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and s.eqfilter(chkc) end
+	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
+		and Duel.IsExistingTarget(s.eqfilter,tp,0,LOCATION_MZONE,1,nil) end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
+	local g=Duel.SelectTarget(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil)
+	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
+end
+function s.equipop(c,e,tp,tc)
+	local atk=tc:GetTextAttack()
+	if atk<0 then atk=0 end
+	if not c:EquipByEffectAndLimitRegister(e,tp,tc,id) then return end
+	tc:RegisterFlagEffect(id+100,RESET_EVENT|RESETS_STANDARD,0,1) -- marcato come equipaggiato da carta Meklord
+	local e2=Effect.CreateEffect(c)
+	e2:SetType(EFFECT_TYPE_EQUIP)
+	e2:SetCode(EFFECT_UPDATE_ATTACK)
+	e2:SetReset(RESET_EVENT|RESETS_STANDARD)
+	e2:SetValue(atk)
+	tc:RegisterEffect(e2)
+end
+function s.eqop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	local tc=Duel.GetFirstTarget()
+	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsMonster() then
+		if c:IsFaceup() and c:IsRelateToEffect(e) then
+			s.equipop(c,e,tp,tc)
+		else
+			Duel.SendtoGrave(tc,REASON_EFFECT)
+		end
+	end
+end
+
+function s.atkfilter(c,tp)
+	if not c:IsType(TYPE_SYNCHRO) then return false end
+	local eq=c:GetEquipTarget()
+	if not eq then return false end
+	local re=c:GetReasonEffect()
+	local by_meklord=(c:GetFlagEffect(id+100)~=0) or (re and re:GetHandler() and re:GetHandler():IsSetCard(SET_MEKLORD))
+	return by_meklord
+end
+function s.atkval(e,c)
+	local g=c:GetEquipGroup():Filter(s.atkfilter,nil,e:GetHandlerPlayer())
+	local sum=0
+	for tc in aux.Next(g) do
+		local atk=tc:GetTextAttack()
+		if atk>0 then sum=sum+atk end
+	end
+	return sum
+end
+
+function s.partfilter(c)
+	return c:IsMonster() and c:IsSetCard(SET_MEKLORD)
+		and (c:IsSetCard(0x557) or c:IsSetCard(0x507) or c:IsSetCard(0x525) or c:IsSetCard(0x50D))
+end
+function s.effcost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(function(c) return s.partfilter(c) and c:IsAbleToGraveAsCost() end,tp,LOCATION_HAND,0,1,nil) end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
+	local g=Duel.SelectMatchingCard(tp,function(c) return s.partfilter(c) and c:IsAbleToGraveAsCost() end,tp,LOCATION_HAND,0,1,1,nil)
+	Duel.SendtoGrave(g,REASON_COST)
+	e:SetLabelObject(g:GetFirst())
+end
+function s.efftg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	local tc=e:GetLabelObject()
+	Duel.SetTargetCard(tc)
+end
+function s.effop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	local tc=Duel.GetFirstTarget()
+	if c:IsRelateToEffect(e) and c:IsFaceup() and tc then
+		c:CopyEffect(tc:GetOriginalCode(),RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END,1)
+	end
+end
+
+function s.damcon(e,tp,eg,ep,ev,re,r,rp)
+	return Duel.IsTurnPlayer(tp)
+end
+function s.dcfilter(c,tp)
+	return c:IsType(TYPE_SYNCHRO) and c:IsControler(tp) and c:IsAbleToGraveAsCost()
+end
+function s.damcost(e,tp,eg,ep,ev,re,r,rp,chk)
+	local eqg=e:GetHandler():GetEquipGroup()
+	if chk==0 then return eqg:IsExists(s.dcfilter,1,nil,tp) end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
+	local g=eqg:FilterSelect(tp,s.dcfilter,1,1,nil,tp)
+	Duel.SendtoGrave(g,REASON_COST)
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetCode(EFFECT_CANNOT_BP)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
+	e1:SetTargetRange(1,0)
+	e1:SetReset(RESET_PHASE|PHASE_END)
+	Duel.RegisterEffect(e1,tp)
+	local atk=g:GetFirst():GetTextAttack()
+	if atk<0 then atk=0 end
+	e:SetLabel(atk)
+end
+function s.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	Duel.SetTargetPlayer(1-tp)
+	Duel.SetTargetParam(e:GetLabel())
+	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,e:GetLabel())
+end
+function s.damop(e,tp,eg,ep,ev,re,r,rp)
+	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
+	Duel.Damage(p,d,REASON_EFFECT)
+end
