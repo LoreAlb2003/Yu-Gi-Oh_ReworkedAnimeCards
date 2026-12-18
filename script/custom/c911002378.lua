@@ -1,4 +1,5 @@
 --機皇帝の賜与
+--Boon of the Meklord Emperor
 local s,id=GetID()
 function s.initial_effect(c)
 	--Activate
@@ -14,7 +15,10 @@ end
 s.listed_series={SET_MEKLORD,0x557,0x507,0x525,0x50d}
 function s.filter(c)
 	return c:IsFaceup() and c:IsSetCard(SET_MEKLORD)
-		and not c:IsSetCard(0x557,0x507,0x525,0x50d)
+		and not c:IsSetCard(0x557)
+		and not c:IsSetCard(0x507)
+		and not c:IsSetCard(0x525)
+		and not c:IsSetCard(0x50d)
 end
 function s.get_draw_count(tp)
 	local g=Duel.GetMatchingGroup(s.filter,tp,LOCATION_MZONE,0,nil)
