@@ -39,6 +39,13 @@ function s.initial_effect(c)
 	e3:SetRange(LOCATION_MZONE)
 	e3:SetValue(s.atkval)
 	c:RegisterEffect(e3)
+	--Track Synchro Monsters equipped to this card by a "Meklord" card
+	local e_eqtrack=Effect.CreateEffect(c)
+	e_eqtrack:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_eqtrack:SetCode(EVENT_EQUIP)
+	e_eqtrack:SetRange(LOCATION_MZONE)
+	e_eqtrack:SetOperation(s.eqtrackop)
+	c:RegisterEffect(e_eqtrack)
 	--Copy original effect(s) of 1 "Meklord" Top/Attack/Guard/Carrier from hand (Quick Effect, OPT)
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(id,2))
@@ -71,7 +78,7 @@ s.CORE_CODES={
 	grand=100000067  -- Grand Core
 }
 s.listed_names={s.CORE_CODES.wise,s.CORE_CODES.sky,s.CORE_CODES.grand}
-s.listed_series={SET_MEKLORD,0x557,0x507,0x525,0x50D}
+s.listed_series={SET_MEKLORD,0x557,0x507,0x525,0x50d}
 
 function s.rescon(sg,e,tp,mg)
 	return aux.ChkfMMZ(1)(sg,e,tp,mg)
@@ -138,17 +145,25 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local g=Duel.SelectTarget(tp,s.eqfilter,tp,0,LOCATION_MZONE,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
 end
+local function MarkMeklordEquip(tc,host)
+	if not tc or not host then return end
+	local code=host:GetOriginalCode()
+	if tc:GetFlagEffect(code)==0 then
+		tc:RegisterFlagEffect(code,RESET_EVENT|RESETS_STANDARD,0,1)
+	end
+end
 function s.equipop(c,e,tp,tc)
 	local atk=tc:GetTextAttack()
 	if atk<0 then atk=0 end
 	if not c:EquipByEffectAndLimitRegister(e,tp,tc,id) then return end
-	tc:RegisterFlagEffect(id+100,RESET_EVENT|RESETS_STANDARD,0,1)
+	MarkMeklordEquip(tc,c)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_EQUIP)
 	e2:SetCode(EFFECT_UPDATE_ATTACK)
 	e2:SetReset(RESET_EVENT|RESETS_STANDARD)
 	e2:SetValue(atk)
 	tc:RegisterEffect(e2)
+	Duel.AdjustInstantly(c)
 end
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -162,16 +177,14 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 
-function s.atkfilter(c,tp)
-	if not c:IsType(TYPE_SYNCHRO) then return false end
-	local eq=c:GetEquipTarget()
-	if not eq then return false end
-	local re=c:GetReasonEffect()
-	local by_meklord=(c:GetFlagEffect(id+100)~=0) or (re and re:GetHandler() and re:GetHandler():IsSetCard(SET_MEKLORD))
-	return by_meklord
+function s.eqatkfilter(tc,eq_host)
+	return tc:IsFaceup() and tc:IsLocation(LOCATION_SZONE) and tc:GetEquipTarget()==eq_host
+		and tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetFlagEffect(eq_host:GetOriginalCode())>0
 end
 function s.atkval(e,c)
-	local g=c:GetEquipGroup():Filter(s.atkfilter,nil,e:GetHandlerPlayer())
+	local tp=c:GetControler()
+	local g=Duel.GetMatchingGroup(s.eqatkfilter,tp,LOCATION_SZONE,0,nil,c)
+	if not g or #g==0 then return 0 end
 	local sum=0
 	for tc in aux.Next(g) do
 		local atk=tc:GetTextAttack()
@@ -179,10 +192,23 @@ function s.atkval(e,c)
 	end
 	return sum
 end
+function s.eqtrackop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsFaceup() or not c:IsLocation(LOCATION_MZONE) then return end
+	if not re or type(re)~="userdata" or type(re.GetHandler)~="function" then return end
+	local rc=re:GetHandler()
+	if not rc or type(rc.IsSetCard)~="function" then return end
+	if not (rc:IsSetCard(SET_MEKLORD) or rc:IsSetCard(0x13)) then return end
+	for tc in aux.Next(eg) do
+		if tc:IsOriginalType(TYPE_SYNCHRO) and tc:GetEquipTarget()==c then
+			MarkMeklordEquip(tc,c)
+		end
+	end
+end
 
 function s.partfilter(c)
 	return c:IsMonster() and c:IsSetCard(SET_MEKLORD)
-		and (c:IsSetCard(0x557) or c:IsSetCard(0x507) or c:IsSetCard(0x525) or c:IsSetCard(0x50D))
+		and (c:IsSetCard(0x557) or c:IsSetCard(0x507) or c:IsSetCard(0x525) or c:IsSetCard(0x50d))
 end
 function s.effcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(function(c) return s.partfilter(c) and c:IsAbleToGraveAsCost() end,tp,LOCATION_HAND,0,1,nil) end
