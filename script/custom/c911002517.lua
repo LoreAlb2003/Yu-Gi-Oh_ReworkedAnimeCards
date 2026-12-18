@@ -1,5 +1,4 @@
---機皇神マシニクル∞ 
---Meklord Astro Mekanikle ∞³
+--機皇神マシニクル∞ (Custom Merge - Gate Guardian Release Procedure)
 local s,id=GetID()
 function s.initial_effect(c)
 	c:EnableReviveLimit()
@@ -10,7 +9,7 @@ function s.initial_effect(c)
 	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
 	e0:SetValue(0)
 	c:RegisterEffect(e0)
-	--Special Summon by Tributing "Wise Core", "Sky Core", and "Grand Core" from hand
+	--Special Summon by Tributing "Wise Core", "Sky Core", and "Grand Core"
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_SPSUMMON_PROC)
@@ -66,44 +65,63 @@ function s.initial_effect(c)
 	e5:SetOperation(s.damop)
 	c:RegisterEffect(e5)
 end
-s.listed_series={SET_MEKLORD,0x557,0x507,0x525,0x50d}
 s.CORE_CODES={
 	wise=100000055,  -- Wise Core
 	sky=100000066,   -- Sky Core
 	grand=100000067  -- Grand Core
 }
+s.listed_names={s.CORE_CODES.wise,s.CORE_CODES.sky,s.CORE_CODES.grand}
+s.listed_series={SET_MEKLORD,0x557,0x507,0x525,0x50D}
 
-function s.corefilter(c,code)
-	return c:IsMonster() and code~=0 and c:IsCode(code) and c:IsReleasable()
+function s.rescon(sg,e,tp,mg)
+	return aux.ChkfMMZ(1)(sg,e,tp,mg)
+		and sg:IsExists(s.chk,1,nil,sg,Group.CreateGroup(),s.CORE_CODES.wise,s.CORE_CODES.sky,s.CORE_CODES.grand)
 end
-function s.spcheck(sg,tp,exg,c)
-	return sg:IsExists(Card.IsCode,1,nil,s.CORE_CODES.wise)
-		and sg:IsExists(Card.IsCode,1,nil,s.CORE_CODES.sky)
-		and sg:IsExists(Card.IsCode,1,nil,s.CORE_CODES.grand)
+function s.chk(c,sg,g,code,...)
+	if not c:IsCode(code) then return false end
+	local res
+	if ... then
+		g:AddCard(c)
+		res=sg:IsExists(s.chk,1,g,sg,g,...)
+		g:RemoveCard(c)
+	else
+		res=true
+	end
+	return res
 end
 function s.spcon(e,c)
 	if c==nil then return true end
-	local tp=e:GetHandlerPlayer()
-	local rg=Duel.GetMatchingGroup(Card.IsMonster,tp,LOCATION_HAND,0,c):Filter(Card.IsReleasable,nil)
-	return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		and #rg>=3
-		and aux.SelectUnselectGroup(rg,e,tp,3,3,s.spcheck,0)
+	local tp=c:GetControler()
+	local rg=Duel.GetReleaseGroup(tp)
+	local g1=rg:Filter(Card.IsCode,nil,s.CORE_CODES.wise)
+	local g2=rg:Filter(Card.IsCode,nil,s.CORE_CODES.sky)
+	local g3=rg:Filter(Card.IsCode,nil,s.CORE_CODES.grand)
+	local g=g1:Clone()
+	g:Merge(g2)
+	g:Merge(g3)
+	return Duel.GetLocationCount(tp,LOCATION_MZONE)>-3 and #g1>0 and #g2>0 and #g3>0
+		and aux.SelectUnselectGroup(g,e,tp,3,3,s.rescon,0)
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,c)
-	local rg=Duel.GetMatchingGroup(Card.IsMonster,tp,LOCATION_HAND,0,c):Filter(Card.IsReleasable,nil)
-	local g=aux.SelectUnselectGroup(rg,e,tp,3,3,s.spcheck,1,tp,HINTMSG_RELEASE,s.spcheck,nil,true)
-	if #g>0 then
-		g:KeepAlive()
-		e:SetLabelObject(g)
+	local rg=Duel.GetReleaseGroup(tp)
+	local g1=rg:Filter(Card.IsCode,nil,s.CORE_CODES.wise)
+	local g2=rg:Filter(Card.IsCode,nil,s.CORE_CODES.sky)
+	local g3=rg:Filter(Card.IsCode,nil,s.CORE_CODES.grand)
+	g1:Merge(g2)
+	g1:Merge(g3)
+	local sg=aux.SelectUnselectGroup(g1,e,tp,3,3,s.rescon,1,tp,HINTMSG_RELEASE,s.rescon,nil,true)
+	if #sg>0 then
+		sg:KeepAlive()
+		e:SetLabelObject(sg)
 		return true
 	end
 	return false
 end
 function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
-	local g=e:GetLabelObject()
-	if not g then return end
-	Duel.Release(g,REASON_COST)
-	g:DeleteGroup()
+	local sg=e:GetLabelObject()
+	if not sg then return end
+	Duel.Release(sg,REASON_COST)
+	sg:DeleteGroup()
 end
 
 function s.eqval(ec,c,tp)
@@ -124,7 +142,7 @@ function s.equipop(c,e,tp,tc)
 	local atk=tc:GetTextAttack()
 	if atk<0 then atk=0 end
 	if not c:EquipByEffectAndLimitRegister(e,tp,tc,id) then return end
-	tc:RegisterFlagEffect(id+100,RESET_EVENT|RESETS_STANDARD,0,1) -- marcato come equipaggiato da carta Meklord
+	tc:RegisterFlagEffect(id+100,RESET_EVENT|RESETS_STANDARD,0,1)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_EQUIP)
 	e2:SetCode(EFFECT_UPDATE_ATTACK)
