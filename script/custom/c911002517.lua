@@ -153,17 +153,10 @@ local function MarkMeklordEquip(tc,host)
 	end
 end
 function s.equipop(c,e,tp,tc)
-	local atk=tc:GetTextAttack()
-	if atk<0 then atk=0 end
-	if not c:EquipByEffectAndLimitRegister(e,tp,tc,id) then return end
-	MarkMeklordEquip(tc,c)
-	local e2=Effect.CreateEffect(c)
-	e2:SetType(EFFECT_TYPE_EQUIP)
-	e2:SetCode(EFFECT_UPDATE_ATTACK)
-	e2:SetReset(RESET_EVENT|RESETS_STANDARD)
-	e2:SetValue(atk)
-	tc:RegisterEffect(e2)
-	Duel.AdjustInstantly(c)
+	if c:EquipByEffectAndLimitRegister(e,tp,tc,id) then
+		MarkMeklordEquip(tc,c)
+		Duel.AdjustInstantly(c)
+	end
 end
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
