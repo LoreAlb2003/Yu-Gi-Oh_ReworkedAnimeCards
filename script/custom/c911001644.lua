@@ -62,7 +62,7 @@ function s.atkfilter(c)
 end
 function s.atkval(e,c)
 	local g=Duel.GetMatchingGroup(s.atkfilter,c:GetControler(),LOCATION_MZONE,0,c)
-	return g:GetSum(Card.GetAttack)
+	return g:GetSum(Card.GetBaseAttack)
 end
 function s.damcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(Card.IsType,1,nil,TYPE_SYNCHRO)
