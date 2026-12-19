@@ -11,8 +11,14 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
+s.listed_series={SET_MEKLORD}
+
+function s.meklord_filter(c)
+	return c:IsFaceup() and c:IsSetCard(SET_MEKLORD)
+end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsBattlePhase()
+		and Duel.IsExistingMatchingCard(s.meklord_filter,tp,LOCATION_MZONE,0,1,nil)
 end
 function s.filter(c)
 	return c:GetTurnID()==Duel.GetTurnCount()
@@ -26,6 +32,7 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,#g,0,0)
 end
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
+	if not Duel.IsExistingMatchingCard(s.meklord_filter,tp,LOCATION_MZONE,0,1,nil) then return end
 	local c=e:GetHandler()
 	local g=Duel.GetMatchingGroup(s.filter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
 	if #g>0 and Duel.Remove(g,POS_FACEUP,REASON_EFFECT|REASON_TEMPORARY)~=0 then
