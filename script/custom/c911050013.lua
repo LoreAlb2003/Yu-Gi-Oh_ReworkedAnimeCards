@@ -2,23 +2,24 @@
 --Afterglow
 --Scripted by Naim
 local s,id=GetID()
+local AFTERGLOW_ID=43575579
 function s.initial_effect(c)
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCategory(CATEGORY_REMOVE)
 	e1:SetCode(EVENT_FREE_CHAIN)
-	e1:SetCountLimit(1,id,EFFECT_COUNT_CODE_OATH+EFFECT_COUNT_CODE_DUEL)
+	e1:SetCountLimit(1,AFTERGLOW_ID,EFFECT_COUNT_CODE_OATH+EFFECT_COUNT_CODE_DUEL)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
-s.listed_names={id}
+s.listed_names={AFTERGLOW_ID}
 function s.cfilter(c)
-	return c:IsCode(id) and c:IsAbleToRemove() and (not c:IsLocation(LOCATION_ONFIELD) or c:IsFaceup())
+	return c:IsCode(AFTERGLOW_ID) and c:IsAbleToRemove() and (not c:IsLocation(LOCATION_ONFIELD) or c:IsFaceup())
 end
 function s.tdfilter(c)
-	return c:IsCode(id) and c:IsAbleToDeck()
+	return c:IsCode(AFTERGLOW_ID) and c:IsAbleToDeck()
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToRemove() end
@@ -57,9 +58,9 @@ end
 function s.op(e,tp,eg,ep,ev,re,r,rp)
 	if #eg<1 then return end
 	Duel.ConfirmCards(1-tp,eg)
-	local g=eg:Filter(Card.IsCode,nil,id)
+	local g=eg:Filter(Card.IsCode,nil,AFTERGLOW_ID)
 	if #g>0 then
-		Duel.Hint(HINT_CARD,0,id)
+		Duel.Hint(HINT_CARD,0,AFTERGLOW_ID)
 		Duel.Damage(1-tp,8000,REASON_EFFECT)
 	end
 	Duel.ShuffleHand(tp)
