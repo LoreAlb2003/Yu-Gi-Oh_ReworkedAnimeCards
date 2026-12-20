@@ -1,10 +1,13 @@
---Fortissimo the mobile fortress
+--Fortissimo the Mobile Fortress
 local s,id=GetID()
 function s.initial_effect(c)
 	--Activate
 	local e1=Effect.CreateEffect(c)
+	e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
+	e1:SetCountLimit(1,id,EFFECT_COUNT_CODE_OATH)
+	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 	--Special Summon 1 Level 4 or lower Machine from hand
 	local e2=Effect.CreateEffect(c)
@@ -26,6 +29,21 @@ function s.initial_effect(c)
 	e3:SetCondition(s.damcon)
 	e3:SetOperation(s.damop)
 	c:RegisterEffect(e3)
+end
+s.listed_series={SET_MEKLORD}
+
+function s.thfilter(c)
+	return not c:IsType(TYPE_FIELD) and c:IsSetCard(SET_MEKLORD) and c:IsAbleToHand()
+end
+function s.activate(e,tp,eg,ep,ev,re,r,rp)
+	if not e:GetHandler():IsRelateToEffect(e) then return end
+	local g=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_DECK,0,nil)
+	if #g>0 and Duel.SelectEffectYesNo(tp,e:GetHandler(),95) then
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+		local sg=g:Select(tp,1,1,nil)
+		Duel.SendtoHand(sg,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-tp,sg)
+	end
 end
 
 function s.spfilter(c,e,tp)
