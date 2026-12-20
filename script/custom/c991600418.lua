@@ -2,8 +2,15 @@
 --Meklord Emperor Granel ∞
 Duel.LoadScript("c420.lua")
 local s,id=GetID()
+local GRAND_CORE_ID=100000067 -- sostituisci con l'ID reale di "Grand Core" nel tuo DB
 function s.initial_effect(c)
-	--Gains ATK/DEF equal to the combined ATK of all other "Wisel", "Granel", and "Skiel" monsters you control.
+	--Track Special Summon by "Grand Core"
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+	e0:SetCode(EVENT_SPSUMMON_SUCCESS)
+	e0:SetOperation(s.spregop)
+	c:RegisterEffect(e0)
+	--Gains ATK/DEF equal to combined ATK of other Wisel/Granel/Skiel, or half LP if summoned by "Grand Core"
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -31,7 +38,7 @@ function s.initial_effect(c)
 	e4:SetCondition(s.ancon)
 	e4:SetTarget(s.antarget)
 	c:RegisterEffect(e4)
-	--Once per turn: You can target 1 Synchro Monster your opponent controls; equip that target to this card.
+	--Once per turn: target 1 opponent's Synchro Monster; equip it to this card
 	local e5=Effect.CreateEffect(c)
 	e5:SetDescription(aux.Stringid(id,0))
 	e5:SetCategory(CATEGORY_EQUIP)
@@ -43,7 +50,7 @@ function s.initial_effect(c)
 	e5:SetOperation(s.eqop)
 	c:RegisterEffect(e5)
 	aux.AddEREquipLimit(c,nil,s.eqval,s.equipop,e5)
-	--Gains ATK equal to the combined ATK of Synchro Monsters equipped to it by a "Meklord" card.
+	--Gains ATK equal to combined ATK of Synchro Monsters equipped to it by a "Meklord" card
 	local e6=Effect.CreateEffect(c)
 	e6:SetType(EFFECT_TYPE_SINGLE)
 	e6:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -59,7 +66,16 @@ function s.initial_effect(c)
 	e_eqtrack:SetOperation(s.eqtrackop)
 	c:RegisterEffect(e_eqtrack)
 end
-s.listed_series={0x3013}
+s.listed_series={0x13}
+if GRAND_CORE_ID~=0 then
+	s.listed_names={GRAND_CORE_ID}
+end
+function s.spregop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if re and re:GetHandler():IsCode(GRAND_CORE_ID) then
+		c:RegisterFlagEffect(id+1,RESET_EVENT|RESETS_STANDARD&~(RESET_TOFIELD|RESET_LEAVE),0,1)
+	end
+end
 function s.eqval(ec,c,tp)
 	return ec:IsControler(1-tp) and ec:IsType(TYPE_SYNCHRO)
 end
@@ -67,9 +83,13 @@ function s.filter(c)
 	return c:IsFaceup() and (c:IsWisel() or c:IsGranel() or c:IsSkiel())
 end
 function s.val(e,c)
-	local sum=Duel.GetMatchingGroup(s.filter,c:GetControler(),LOCATION_MZONE,0,c):GetSum(Card.GetAttack)
-	local lp_half=Duel.GetLP(c:GetControler())/2
-	return math.max(sum,lp_half)
+	local tp=c:GetControler()
+	local sum=Duel.GetMatchingGroup(s.filter,tp,LOCATION_MZONE,0,c):GetSum(Card.GetAttack)
+	if c:GetFlagEffect(id+1)>0 then
+		local lp_half=Duel.GetLP(tp)/2
+		return math.max(sum,lp_half)
+	end
+	return sum
 end
 function s.effval(e,re)
 	return re:GetHandlerPlayer()~=e:GetHandlerPlayer()
