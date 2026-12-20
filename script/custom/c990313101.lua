@@ -65,23 +65,25 @@ function s.plop(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.thfilter(c,fid)
-	return c:IsFaceup() and c:IsAbleToHand() and c:GetFlagEffectLabel(id)==fid
+	return c:IsAbleToHand() and (c:GetFlagEffect(id)~=0 or (fid and c:GetFlagEffectLabel(id)==fid))
 end
 function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnPlayer()==tp and e:GetHandler():IsFaceup()
 end
 function s.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then return c:IsAbleToGraveAsCost() end
-	e:SetLabel(c:GetFieldID())
+	if chk==0 then return c:IsAbleToGraveAsCost() and not c:IsStatus(STATUS_CHAINING) end
+	local fid=c:GetFieldID()
+	e:SetLabel(fid)
 	Duel.SendtoGrave(c,REASON_COST)
 end
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
 	local fid=e:GetLabel()
 	if chk==0 then
-		return fid~=0 and Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_SZONE,0,1,e:GetHandler(),fid)
+		return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_SZONE,0,1,c,fid)
 	end
-	local g=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_SZONE,0,e:GetHandler(),fid)
+	local g=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_SZONE,0,c,fid)
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,#g,0,0)
 end
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
