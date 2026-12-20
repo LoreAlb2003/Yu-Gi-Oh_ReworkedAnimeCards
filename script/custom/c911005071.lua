@@ -2,7 +2,6 @@
 --Power Gravity
 local s,id=GetID()
 function s.initial_effect(c)
-	aux.AddEquipProcedure(c,nil,s.eqfilter,nil,nil,nil,s.eqop)
 	--Activate (2 targets: opponent's monster with ATK != base ATK, and another face-up monster)
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_EQUIP+CATEGORY_ATKCHANGE)
@@ -12,23 +11,6 @@ function s.initial_effect(c)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
-	--Track if equipped monster attacked
-	local e2=Effect.CreateEffect(c)
-	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e2:SetCode(EVENT_ATTACK_ANNOUNCE)
-	e2:SetRange(LOCATION_SZONE)
-	e2:SetCondition(s.atkcon)
-	e2:SetOperation(s.atkop)
-	c:RegisterEffect(e2)
-	--Destroy at the end of the Battle Phase if equipped monster attacked
-	local e3=Effect.CreateEffect(c)
-	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e3:SetCode(EVENT_PHASE|PHASE_BATTLE)
-	e3:SetRange(LOCATION_SZONE)
-	e3:SetCountLimit(1)
-	e3:SetCondition(s.descon)
-	e3:SetOperation(s.desop)
-	c:RegisterEffect(e3)
 end
 
 function s.diffatkfilter(c)
@@ -62,15 +44,11 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsRelateToEffect(e) or c:IsStatus(STATUS_LEAVE_CONFIRMED) then return end
 	local tc1=e:GetLabelObject()
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
-	if not g or #g<2 then
-		c:CancelToGrave(false)
-		return
-	end
+	if not g or #g<2 then return end
 	local tc2=g:GetFirst()
 	if tc2==tc1 then tc2=g:GetNext() end
 	if not tc1 or not tc2 or not tc1:IsRelateToEffect(e) or not tc2:IsRelateToEffect(e)
 		or not tc2:IsFaceup() or Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then
-		c:CancelToGrave(false)
 		return
 	end
 	local base=tc1:GetBaseAttack()
@@ -103,12 +81,31 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			e3:SetReset(RESET_EVENT|RESETS_STANDARD)
 			tc1:RegisterEffect(e3)
 		end
+		--Track if equipped monster attacks during this Battle Phase
+		local e4=Effect.CreateEffect(c)
+		e4:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		e4:SetCode(EVENT_ATTACK_ANNOUNCE)
+		e4:SetCondition(s.atkcon)
+		e4:SetOperation(s.atkop)
+		e4:SetReset(RESET_PHASE|PHASE_BATTLE)
+		Duel.RegisterEffect(e4,tp)
+		--Destroy at the end of the Battle Phase if equipped monster attacked
+		local e5=Effect.CreateEffect(c)
+		e5:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		e5:SetCode(EVENT_PHASE|PHASE_BATTLE)
+		e5:SetCountLimit(1)
+		e5:SetLabelObject(c)
+		e5:SetCondition(s.descon)
+		e5:SetOperation(s.desop)
+		e5:SetReset(RESET_PHASE|PHASE_BATTLE)
+		Duel.RegisterEffect(e5,tp)
 	end
 end
 
 function s.atkcon(e,tp,eg,ep,ev,re,r,rp)
-	local ec=e:GetHandler():GetEquipTarget()
-	return ec and Duel.GetAttacker()==ec
+	local c=e:GetHandler()
+	local ec=c:GetEquipTarget()
+	return ec and c:IsLocation(LOCATION_SZONE) and Duel.GetAttacker()==ec
 end
 
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
@@ -116,9 +113,13 @@ function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.descon(e,tp,eg,ep,ev,re,r,rp)
-	return e:GetHandler():GetFlagEffect(id)~=0
+	local c=e:GetLabelObject()
+	return c and c:IsLocation(LOCATION_SZONE) and c:GetFlagEffect(id)~=0
 end
 
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Destroy(e:GetHandler(),REASON_EFFECT)
+	local c=e:GetLabelObject()
+	if c and c:IsLocation(LOCATION_SZONE) then
+		Duel.Destroy(c,REASON_EFFECT)
+	end
 end
